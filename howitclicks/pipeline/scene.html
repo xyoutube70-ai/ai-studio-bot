@@ -156,7 +156,7 @@ function hud(t,st){
     g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
   // cutaway tag
   const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ txt(st.clicks%2?'TIP: OUT':'TIP: IN',830,1150,34,st.clicks%2?'#3DF58A':'#FF6B6B'); }
-  txt('@HowItClicks',48,1860,22,'#7F8BB8','left');
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
 }
 function endcard(t){
   const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
