@@ -2,7 +2,7 @@
 Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic not DONE.
 
 - DONE 2026-12-05 qfZEbZ26nwc: Click pen (retractable ballpoint)
-- Lighter (flint wheel + gas valve)
+- DONE 2026-12-05 F42r3MjUXMI: Lighter (flint wheel + gas valve)
 - Stapler
 - Pin tumbler door lock + key
 - Combination padlock
