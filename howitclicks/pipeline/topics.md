@@ -1,0 +1,43 @@
+# How It Clicks topics
+Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic not DONE.
+
+- DONE 2026-12-05 qfZEbZ26nwc: Click pen (retractable ballpoint)
+- Lighter (flint wheel + gas valve)
+- Stapler
+- Pin tumbler door lock + key
+- Combination padlock
+- Mechanical watch (mainspring + escapement)
+- Wind-up toy
+- Toilet flush (fill valve + flapper)
+- Retractable tape measure
+- Automatic umbrella
+- Zipper
+- Ratchet wrench
+- Can opener
+- Light switch (toggle)
+- Door latch / doorknob
+- Bicycle bell
+- Spray bottle trigger
+- Syringe
+- Mechanical pencil
+- Nail clipper
+- Scissor car jack
+- Faucet cartridge valve
+- Pop-up toaster
+- Mechanical keyboard switch
+- Gumball machine
+- Pepper grinder
+- Music box
+- Tape dispenser
+- Bike derailleur
+- Coin slot acceptor
+- Vending machine spiral
+- Stopwatch button
+- Hand air pump
+- Retractable dog leash
+- Mousetrap
+- Click-wheel kitchen timer
+- Ballpoint "four-color" pen
+- Push-button lock (bathroom door)
+- Garden hose nozzle
+- Cuckoo clock bird
