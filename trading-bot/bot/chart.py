@@ -100,3 +100,70 @@ def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
     fig.savefig(buf, format="png", facecolor=BG, bbox_inches="tight")
     plt.close(fig)
     return buf.getvalue()
+
+
+def draw_result(df, title, dp, sig, result, win, brand="СИГНАЛ") -> bytes:
+    """Natija grafigi: signal vaqtidan hozirgacha narx yo'li, Entry/SL/TP va natija."""
+    import pandas as pd
+
+    t0 = pd.Timestamp(sig["time"])
+    after = df[df.index >= t0]
+    d = df.iloc[max(0, len(df) - len(after) - 30):]
+    if len(d) > 160:
+        d = d.iloc[-160:]
+    entry_i = max(0, len(d) - len(after))
+    sl0 = sig.get("sl0", sig["sl"])
+    buy = sig["side"] == "BUY"
+
+    fig, ax = plt.subplots(figsize=(12, 6.75), dpi=110)
+    fig.patch.set_facecolor(BG)
+    ax.set_facecolor(BG)
+    end = len(d) + 10
+    ax.fill_between([entry_i, end], sig["entry"], sl0, color=DOWN, alpha=0.15)
+    ax.fill_between([entry_i, end], sig["entry"], sig["tps"][-1], color=UP, alpha=0.12)
+    for i, (_, r) in enumerate(d.iterrows()):
+        col = UP if r["close"] >= r["open"] else DOWN
+        ax.vlines(i, r["low"], r["high"], color=col, lw=0.9)
+        lo, hi = sorted((r["open"], r["close"]))
+        ax.add_patch(Rectangle((i - 0.35, lo), 0.7, max(hi - lo, (d["high"].max() - d["low"].min()) * 0.002),
+                               color=col, lw=0))
+    lines = [(sig["entry"], f"ENTRY {sig['entry']:.{dp}f}", "#ffffff"), (sl0, f"SL {sl0:.{dp}f}", DOWN)]
+    lines += [(tp, f"TP{k} {tp:.{dp}f}" + (" ✓" if k <= sig["tp_hit"] else ""), UP)
+              for k, tp in enumerate(sig["tps"], 1)]
+    for lvl, lab, col in lines:
+        ax.hlines(lvl, entry_i, end, color=col, lw=1.3)
+        ax.text(end - 0.5, lvl, lab, color=col, fontsize=9.5, fontweight="bold",
+                va="bottom", ha="right")
+    ax.axvline(entry_i, color=GOLD, lw=1, ls=":")
+    ax.annotate("▲" if buy else "▼", (entry_i, sig["entry"]), color=UP if buy else DOWN,
+                fontsize=16, ha="center", va="top" if buy else "bottom")
+    lo_all = min(d["low"].min(), sl0, *sig["tps"])
+    hi_all = max(d["high"].max(), sl0, *sig["tps"])
+    pad = (hi_all - lo_all) * 0.06
+    ax.set_ylim(lo_all - pad, hi_all + pad)
+    ax.set_xlim(-1, end)
+
+    color = UP if win else DOWN
+    result = "".join(c for c in result if ord(c) < 0x2000).strip()  # emoji shriftda yo'q
+    ax.set_title(f"{title}   |   {sig['side']}", color="#ffffff", fontsize=14,
+                 fontweight="bold", loc="left", pad=12)
+    ax.text(0.02, 0.95, result, transform=ax.transAxes, fontsize=20, fontweight="bold",
+            color="#ffffff", va="top",
+            bbox=dict(facecolor=color, edgecolor="none", alpha=0.9, pad=8,
+                      boxstyle="round,pad=0.4"))
+    ax.text(0.5, 0.5, brand, transform=ax.transAxes, fontsize=46, color="#ffffff",
+            alpha=0.05, ha="center", va="center", fontweight="bold")
+    ticks = list(range(0, len(d), max(len(d) // 8, 1)))
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([d.index[t].strftime("%d.%m %H:%M") for t in ticks])
+    ax.tick_params(colors=TXT, labelsize=8.5)
+    ax.yaxis.tick_right()
+    ax.grid(color=GRID, lw=0.6)
+    for s in ax.spines.values():
+        s.set_color(GRID)
+    fig.text(0.01, 0.01, "Geometrik + Alchemist strategiya  •  Moliyaviy maslahat emas",
+             color="#6e7681", fontsize=8)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", facecolor=BG, bbox_inches="tight")
+    plt.close(fig)
+    return buf.getvalue()

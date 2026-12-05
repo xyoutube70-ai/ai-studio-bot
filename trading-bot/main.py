@@ -54,14 +54,17 @@ def signal_text(name, tf, s):
 def track(sig, bars):
     """Ochiq signal uchun yangi 15M shamlarni tekshiradi, xabarlar qaytaradi."""
     msgs, buy = [], sig["side"] == "BUY"
+    sig["_label"], sig["_win"] = None, True
     name = sig["symbol"]
     for ts, b in bars.iterrows():
         hit_sl = b["low"] <= sig["sl"] if buy else b["high"] >= sig["sl"]
         if hit_sl:
             if sig["tp_hit"] > 0:
+                sig["_label"] = f"🔒 Zararsiz yopildi (TP{sig['tp_hit']} olingan)"
                 msgs.append(f"🔒 {name} {sig['tf']}: narx entry ga qaytdi — "
                             f"zararsiz yopildi (TP{sig['tp_hit']} olingan) ✅")
             else:
+                sig["_label"], sig["_win"] = "❌ SL urildi", False
                 msgs.append(f"❌ {name} {sig['tf']}: SL urildi ({fmt(name, sig['sl'])})")
             sig["closed"] = True
             break
@@ -69,6 +72,7 @@ def track(sig, bars):
             tp = sig["tps"][sig["tp_hit"]]
             if (b["high"] >= tp) if buy else (b["low"] <= tp):
                 sig["tp_hit"] += 1
+                sig["_label"] = f"✅ TP{sig['tp_hit']} olindi"
                 msgs.append(f"✅ {name} {sig['tf']}: TP{sig['tp_hit']} olindi "
                             f"({fmt(name, tp)}) 🎯")
                 if sig["tp_hit"] == 1:
@@ -77,6 +81,7 @@ def track(sig, bars):
             else:
                 break
         if sig["tp_hit"] == len(sig["tps"]):
+            sig["_label"] = "🏆 Barcha TP lar olindi"
             msgs.append(f"🏆 {name} {sig['tf']}: barcha TP lar olindi!")
             sig["closed"] = True
             break
@@ -102,8 +107,16 @@ def run_once():
         for sig in [s for s in state["open"] if s["symbol"] == name]:
             if m15 is not None:
                 new = m15[m15.index > pd.Timestamp(sig["checked_until"])]
-                for msg in track(sig, new):
-                    telegram.send(msg, reply_to=sig.get("msg_id"))
+                msgs = track(sig, new)
+                if msgs:
+                    caption = "\n".join(msgs)
+                    try:
+                        png = chart.draw_result(add_indicators(m15), f"{SYMBOLS[name][1][:-2].strip()} · {sig['tf']}",
+                                                SYMBOLS[name][2], sig, sig["_label"], sig["_win"])
+                        telegram.send_photo(png, caption, reply_to=sig.get("msg_id"))
+                    except Exception as e:
+                        print("Natija grafigi xatosi:", e)
+                        telegram.send(caption, reply_to=sig.get("msg_id"))
             age = (now - pd.Timestamp(sig["time"])).total_seconds() / 3600
             if not sig.get("closed") and age > SIGNAL_MAX_AGE_HOURS[sig["tf"]]:
                 telegram.send(f"⌛ {name} {sig['tf']}: signal muddati tugadi, "
@@ -129,7 +142,7 @@ def run_once():
                 except Exception as e:
                     print("Grafik xatosi:", e)
                     msg_id = telegram.send(signal_text(name, tf, sig))
-                state["open"].append({**sig, "symbol": name, "tf": tf, "tp_hit": 0,
+                state["open"].append({**sig, "symbol": name, "tf": tf, "tp_hit": 0, "sl0": sig["sl"],
                                       "msg_id": msg_id, "checked_until": sig["time"]})
                 print(f"Signal: {name} {tf} {sig['side']} @ {sig['entry']}")
 
