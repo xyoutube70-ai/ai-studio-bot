@@ -1,0 +1,55 @@
+{
+ "card": "FRESH WATER",
+ "lines": [
+  {
+   "text": "So thirsty. I could drink the whole ocean.",
+   "key": "ocean",
+   "pause": 0.3
+  },
+  {
+   "text": "Nope! Too salty. Bleh!",
+   "key": "salty",
+   "pause": 0.6
+  },
+  {
+   "text": "Smart idea: catch the rain!",
+   "key": "rain",
+   "pause": 0.3
+  },
+  {
+   "text": "Coconut bowl, ready.",
+   "key": "bowl",
+   "pause": 0.8
+  },
+  {
+   "text": "Come on, clouds. Do your job.",
+   "key": "clouds",
+   "pause": 1.6
+  },
+  {
+   "text": "Yes! It's working!",
+   "key": "working",
+   "pause": 1.2
+  },
+  {
+   "text": "One sip of pure, fresh...",
+   "key": "fresh",
+   "pause": 0.9
+  },
+  {
+   "text": "Hey! That's MY water!",
+   "key": "MY",
+   "pause": 0.6
+  },
+  {
+   "text": "Fine. Keep it, bird.",
+   "key": "bird",
+   "pause": 0.4
+  },
+  {
+   "text": "I'm getting a bigger bowl.",
+   "key": "bigger",
+   "pause": 0.6
+  }
+ ]
+}

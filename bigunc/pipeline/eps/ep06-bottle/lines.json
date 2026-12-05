@@ -1,0 +1,55 @@
+{
+ "card": "MESSAGE IN A BOTTLE",
+ "lines": [
+  {
+   "text": "I found a bottle. This is my ticket home!",
+   "key": "ticket",
+   "pause": 0.3
+  },
+  {
+   "text": "Dear world: old man, one island, send help.",
+   "key": "help",
+   "pause": 0.3
+  },
+  {
+   "text": "And a drawing of me. Handsome.",
+   "key": "Handsome",
+   "pause": 0.4
+  },
+  {
+   "text": "Into the bottle. Cork in.",
+   "key": "Cork",
+   "pause": 0.6
+  },
+  {
+   "text": "Fly, little bottle, fly!",
+   "key": "Fly",
+   "pause": 1.5
+  },
+  {
+   "text": "Now we wait.",
+   "key": "wait",
+   "pause": 1.6
+  },
+  {
+   "text": "Wait... something's floating back!",
+   "key": "back",
+   "pause": 1.6
+  },
+  {
+   "text": "Ow! A reply?!",
+   "key": "reply",
+   "pause": 0.6
+  },
+  {
+   "text": "It says: return to sender.",
+   "key": "sender",
+   "pause": 0.5
+  },
+  {
+   "text": "Even the ocean said no.",
+   "key": "no",
+   "pause": 0.6
+  }
+ ]
+}

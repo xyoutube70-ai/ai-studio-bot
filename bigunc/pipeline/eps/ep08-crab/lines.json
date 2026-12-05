@@ -1,0 +1,55 @@
+{
+ "card": "CRAB REVENGE",
+ "lines": [
+  {
+   "text": "That crab stole my coconut. Payback time.",
+   "key": "Payback",
+   "pause": 0.3
+  },
+  {
+   "text": "A box, a stick, and some tasty bait.",
+   "key": "bait",
+   "pause": 1.2
+  },
+  {
+   "text": "The perfect crab trap.",
+   "key": "trap",
+   "pause": 0.4
+  },
+  {
+   "text": "Now I hide. Shhh.",
+   "key": "Shhh",
+   "pause": 1.2
+  },
+  {
+   "text": "Here he comes...",
+   "key": "comes",
+   "pause": 1.6
+  },
+  {
+   "text": "Now!",
+   "key": "Now",
+   "pause": 1.4
+  },
+  {
+   "text": "Got you! Wait... where is he?",
+   "key": "where",
+   "pause": 0.5
+  },
+  {
+   "text": "He took the bait. Again.",
+   "key": "Again",
+   "pause": 0.5
+  },
+  {
+   "text": "Okay, crab. You win. Truce?",
+   "key": "Truce",
+   "pause": 1.0
+  },
+  {
+   "text": "Ow! He pinched my toe. No truce!",
+   "key": "toe",
+   "pause": 0.6
+  }
+ ]
+}

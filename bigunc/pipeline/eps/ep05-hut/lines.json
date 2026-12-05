@@ -1,0 +1,55 @@
+{
+ "card": "THE DREAM HUT",
+ "lines": [
+  {
+   "text": "Day five. Tonight, I sleep like a king!",
+   "key": "king",
+   "pause": 0.3
+  },
+  {
+   "text": "Step one: sticks.",
+   "key": "sticks",
+   "pause": 1.3
+  },
+  {
+   "text": "Step two: big leaves for the roof.",
+   "key": "leaves",
+   "pause": 1.3
+  },
+  {
+   "text": "Behold: Michael Manor!",
+   "key": "Manor",
+   "pause": 0.6
+  },
+  {
+   "text": "Five stars. Ocean view. No crabs.",
+   "key": "crabs",
+   "pause": 0.4
+  },
+  {
+   "text": "Wait... why is it getting windy?",
+   "key": "windy",
+   "pause": 1.4
+  },
+  {
+   "text": "No no no, not the roof!",
+   "key": "roof",
+   "pause": 1.4
+  },
+  {
+   "text": "Okay. Plan B.",
+   "key": "B",
+   "pause": 0.4
+  },
+  {
+   "text": "Sleeping under the stars. Very fancy.",
+   "key": "stars",
+   "pause": 0.5
+  },
+  {
+   "text": "Is that... rain?",
+   "key": "rain",
+   "pause": 0.6
+  }
+ ]
+}
