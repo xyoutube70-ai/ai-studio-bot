@@ -31,7 +31,11 @@ jobs:
           restore-keys: signal-state-
       - name: Telegram tokenini tekshirish
         run: |
-          curl -sf "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/getMe" | python -c "import sys,json; print('Bot:', json.load(sys.stdin)['result']['username'])"
+          T=$(printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '[:space:]"')
+          echo "Token uzunligi: ${#T} (kutilgan 46), ':' bor: $([[ $T == *:* ]] && echo ha || echo yo'q)"
+          code=$(curl -s -o /tmp/me.json -w '%{http_code}' "https://api.telegram.org/bot${T}/getMe")
+          echo "Telegram javobi: $code"; python -c "import json; d=json.load(open('/tmp/me.json')); print(d.get('result',{}).get('username') or d.get('description'))"
+          test "$code" = 200
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       - run: python main.py

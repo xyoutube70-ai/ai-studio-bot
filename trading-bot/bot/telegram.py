@@ -4,7 +4,7 @@ import requests
 
 
 def send(text: str, reply_to: int | None = None) -> int | None:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    token = "".join(os.environ.get("TELEGRAM_BOT_TOKEN", "").split()).strip('"')
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         print("[TELEGRAM o'chiq]\n" + text + "\n")
@@ -23,7 +23,7 @@ def send(text: str, reply_to: int | None = None) -> int | None:
 
 
 def send_photo(png: bytes, caption: str) -> int | None:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    token = "".join(os.environ.get("TELEGRAM_BOT_TOKEN", "").split()).strip('"')
     chat = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat:
         print("[TELEGRAM o'chiq, rasm]\n" + caption + "\n")
