@@ -1,0 +1,42 @@
+name: Trading signals
+
+on:
+  schedule:
+    - cron: "2,17,32,47 * * * *"   # har 15 daqiqada, sham yopilgandan 2 daqiqa keyin
+  workflow_dispatch:
+
+concurrency:
+  group: trading-signals
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: trading-bot
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: trading-bot
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Holatni tiklash
+        uses: actions/cache/restore@v4
+        with:
+          path: trading-bot/state.json
+          key: signal-state-${{ github.run_id }}
+          restore-keys: signal-state-
+      - run: python main.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: "-1002409441555"
+          XAUUSD_OFFSET: ${{ vars.XAUUSD_OFFSET }}
+          US100_OFFSET: ${{ vars.US100_OFFSET }}
+      - name: Holatni saqlash
+        uses: actions/cache/save@v4
+        with:
+          path: trading-bot/state.json
+          key: signal-state-${{ github.run_id }}
