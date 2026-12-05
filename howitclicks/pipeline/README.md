@@ -1,7 +1,16 @@
 # How It Clicks: daily Short pipeline
 
 Channel: How It Clicks (@howitclicks-m3p, id UCB3Fsk62zEsadZ1lvQYaD6g), English, 8-bit low-poly "watch every part click into place" style.
-Reference episode: ep01 click pen (scene.html in this folder is that episode).
+Reference episode: ep02 lighter (scene.html in this folder is that episode, in the CURRENT design). ep01 pen (scene-ep01-pen.html) is the OLD design: do not copy its look.
+
+## Design (keep on every episode; it is the channel's own look)
+- Cel/toon shading (MeshToonMaterial + 3-step gradient) and black ink outlines (inverted hull) on every part: keep the `mat()` helper and the "ink outlines" block.
+- Background: blueprint grid, scale ruler, warm orange glow behind the object, vignette (bg()).
+- Cutaway callouts: orange pixel tags with dotted leader lines to 3-4 key inner parts (callouts()).
+- Sound-word pops in the pixel font on clicks/snaps (pops()).
+- One state tag during the cutaway (e.g. GAS: ON/OFF) under the object.
+- Inspiration only: never copy other channels (no speed 1/16..1x bar, no copied layouts, names or art).
+- Object must be big and centered between the top HUD and the captions; nothing may cover captions or other labels.
 
 ## Steps (in a fresh Linux session)
 1. `mkdir -p /home/claude/vid && cd /home/claude/vid`; copy every file of this folder there.
@@ -20,7 +29,7 @@ Reference episode: ep01 click pen (scene.html in this folder is that episode).
    (explodedX ±1.5 alternating, keep everything within about y -6..6 so it fits the frame).
    Rewrite the OBJECT-SPECIFIC motion in sceneAt() so the clicks (TL.clicks) show the real mechanism working
    (e.g. lighter: wheel spins + flame; stapler: arm presses + staple bends). Keep cutaway (transparent shell) logic.
-   Update the KEY regex (caption highlight words) for the new lines.
+   Update the KEY regex (caption highlight words) for the new lines, and every block marked OBJECT-SPECIFIC (callouts, pops, state tag).
 6. Check: `python -m http.server 8765 &` then `python3 snap.py 1.5 6.5 12 26 30` and look at the frames; fix framing/overlaps.
 7. `python3 render.py && python3 audio.py`, then
    `ffmpeg -y -i video.mp4 -i mix.wav -c:v copy -c:a aac -b:a 160k -af loudnorm=I=-14:TP=-1 -shortest final.mp4`
@@ -29,5 +38,5 @@ Reference episode: ep01 click pen (scene.html in this folder is that episode).
 9. Upload with Zapier youtube_upload_video, connection_id 0227182a-0005-81b1-b004-f6634c0246c1 (How It Clicks ONLY):
    title "<Curious question about the object>? <emoji> #shorts", description like ep01 (what happens, the secret part, CTA, #shorts #howitworks ...),
    10 tags, privacy_status public, made_for_kids false, category_id 27, default_language en, default_audio_language en.
-10. Telegram: telegram_send_message chat_id 7346940586: "✅ Yangi video chiqdi! (How It Clicks)\n\n<title>\n🌍 Public\n\nhttps://youtube.com/shorts/<id>" with button "Videoni ko'rish".
+10. Telegram: post to channel @HowItClicks and notify the owner chat 1300060776, both with bot @HowItClicksbot (Zapier connection 0275c321-e497-86b6-bad7-139f688f9cc3), as the scheduled task prompt says.
 11. Mark the topic DONE in topics.md (date + id), commit and push to `videos`.
