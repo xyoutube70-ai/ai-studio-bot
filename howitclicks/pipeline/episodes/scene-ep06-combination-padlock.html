@@ -1,0 +1,264 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ax=0){obj.userData={name,ay,ey,ex,ax}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Combination padlock. Dial stack axis = vertical line x=AX, z=0. Shackle long leg runs down the axis; one tab per dial.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylY=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const AX=-0.55, WY=[-1.65,-2.47,-3.29,-4.11], CODE=[7,2,9,4], SCR=[2,8,5,0], SCR2=[5,3,0,8], LEGB=-4.55, SPB=-5.25;
+const DARK=mat(0x1b2030), BLACK=mat(0x070b18);
+// 0 body: brass case with an open window on the front for the dials
+const body=new THREE.Group();
+{const bm=tm(0xc99a3a), bm2=tm(0xb3852b);
+ box(3.6,1.2,2.0,bm,0,-0.6,-0.1,body);            // top block
+ box(3.6,0.8,2.0,bm,0,-5.0,-0.1,body);            // bottom block
+ box(1.3,3.4,2.0,bm,1.15,-2.9,-0.1,body);         // right column
+ box(0.18,3.4,2.0,bm,-1.71,-2.9,-0.1,body);       // left wall
+ box(2.12,3.4,0.12,bm2,-0.55,-2.9,-1.04,body);    // back wall
+ box(3.64,0.1,2.04,bm2,0,-1.22,-0.1,body); box(3.64,0.1,2.04,bm2,0,-4.58,-0.1,body);  // window lips
+ box(0.62,0.14,0.06,tm(0x8a6420),1.15,-0.6,0.92,body); // keyhole-free top: engraved bar
+ WY.forEach(y=>{const tr=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.26,3),tm(0xffd23f)); tr.rotation.z=Math.PI/2; tr.position.set(0.66,y,0.93); body.add(tr);});  // index arrows
+ [[-1.4,-0.3],[1.4,-0.3],[-1.4,-5.2],[1.4,-5.2]].forEach(([x,y])=>{const s=cylY(0.11,0.06,8,tm(0x7a5a1c),x,y,0.92,body); s.rotation.x=Math.PI/2;});}
+part('BODY',body,0,1.6,2.8);
+// 1 shackle: hardened steel U, long leg with one tab per dial
+const shackle=new THREE.Group();
+{const sm=mat(0xc9d3df); const R=0.8, CX=AX+R;
+ cylY(0.22,2.0-LEGB,10,sm,AX,(2.0+LEGB)/2,0,shackle);
+ cylY(0.22,2.55,10,sm,AX+2*R,2.0-1.275,0,shackle);
+ const arc=new THREE.Mesh(new THREE.TorusGeometry(R,0.22,8,14,Math.PI),sm); arc.position.set(CX,2.0,0); shackle.add(arc);
+ box(0.3,0.06,0.3,mat(0x8f9bb0),AX+2*R,-0.2,0,shackle);   // latch notch ring on short leg
+ WY.forEach(y=>box(0.34,0.14,0.2,mat(0xffd23f),AX+0.33,y-0.41,0,shackle));}
+part('SHACKLE',shackle,0,1.2,-2.7);
+// 2 spring under the long leg
+const springs=new THREE.Group();
+class HelixY extends THREE.Curve{getPoint(t){const a=t*Math.PI*2*6;return new THREE.Vector3(Math.cos(a)*0.24,t,Math.sin(a)*0.24);}}
+const SPR=new THREE.Mesh(new THREE.TubeGeometry(new HelixY(),120,0.045,4),mat(0xe8eef7)); SPR.position.set(AX,SPB,0); noOl(SPR); springs.add(SPR);
+part('SPRING',springs,0,-1.0,-2.7);
+// 3 gate rings (the secret, orange): one notch each
+const gates=new THREE.Group(); const GR=[];
+WY.forEach((y,i)=>{const s=new THREE.Shape(); s.absarc(0,0,0.62,0,Math.PI*2,false); const h=new THREE.Path();
+  const nA=-CODE[i]*Math.PI*2/10; const N=36;
+  for(let k=0;k<=N;k++){const a=k/N*Math.PI*2; let d=Math.atan2(Math.sin(a-nA),Math.cos(a-nA)); const r=Math.abs(d)<0.42?0.53:0.3; const x=Math.cos(a)*r,yy=Math.sin(a)*r; k?h.lineTo(x,yy):h.moveTo(x,yy);}
+  s.holes.push(h); const gg=new THREE.ExtrudeGeometry(s,{depth:0.56,bevelEnabled:false,curveSegments:16}); gg.rotateX(-Math.PI/2); gg.translate(0,-0.28,0);
+  const ringG=new THREE.Group(); ringG.position.set(AX,y,0); ringG.add(new THREE.Mesh(gg,mat(0xff8a3d))); gates.add(ringG); GR.push(ringG);});
+part('NOTCH RINGS',gates,0,2.6,0);
+// 4 number dials (digits 0-9 around each wheel)
+const dials=new THREE.Group(); const DL=[];
+const dTex=(()=>{const c=document.createElement('canvas'); c.width=640; c.height=80; const x=c.getContext('2d');
+  x.fillStyle='#232a40'; x.fillRect(0,0,640,80); x.fillStyle='#161b2c'; for(let j=0;j<10;j++) x.fillRect(j*64,0,3,80);
+  x.fillStyle='#3a4466'; x.fillRect(0,0,640,6); x.fillRect(0,74,640,6);
+  x.font='44px PS2'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#ffffff';
+  for(let j=0;j<10;j++){const d=(10-j)%10; x.fillText(String(d),j*64+33,42);}
+  const t=new THREE.CanvasTexture(c); t.magFilter=THREE.NearestFilter; t.minFilter=THREE.LinearFilter; t.colorSpace=THREE.SRGBColorSpace; return t;})();
+WY.forEach(y=>{const g_=new THREE.Group(); g_.position.set(AX,y,0);
+  const geo=new THREE.CylinderGeometry(1.0,1.0,0.72,20,1,false,-Math.PI/10,Math.PI*2);
+  const sideM=tm(0xffffff,{map:dTex}), capM=tm(0x2b3350);
+  g_.add(new THREE.Mesh(geo,[sideM,capM,capM]));
+  const rim=mat(0x3a4466,{transparent:true}); shellMats.push(rim); cylY(1.03,0.06,20,rim,0,0.33,0,g_); cylY(1.03,0.06,20,rim,0,-0.33,0,g_);
+  dials.add(g_); DL.push(g_);});
+part('NUMBER DIALS',dials,0,-1.0,0);
+// 5 bottom cap
+const cap=new THREE.Group();
+{box(3.7,0.18,2.1,mat(0x8a6420),0,-5.49,-0.1,cap); [-1.3,1.3].forEach(x=>cylY(0.16,0.06,8,mat(0xffd23f),x,-5.6,-0.1,cap));}
+part('BOTTOM CAP',cap,0,-1.2,2.8);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(1.4,1.6,16),ringM); ring.rotation.x=Math.PI/2; pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+// OBJECT-SPECIFIC: dial digits + shackle lift over time
+const rollTo=(from,to,t,t0,dur,extra=0)=>{const d=((to-from)%10+10)%10+extra; return from+d*io((t-t0)/dur);};
+function lockAt(t){
+  const C=TL.clicks, e0=TL.explode[0], s6=TL.lines[6].s, s7=TL.lines[7].s;
+  const dig=[0,1,2,3].map(i=>{
+    let v=rollTo(SCR[i],CODE[i],t,0.3+0.35*i,0.6,10);           // hook: dial in the code
+    v=rollTo(v,SCR[i]+10,t,e0+0.05*i,0.8);                      // back to scrambled while it comes apart
+    v=rollTo(v,CODE[i]+20,t,s6+0.2+0.5*i,0.6);                  // cutaway: dial the code
+    v=rollTo(v,SCR2[i]+30,t,s7+1.2+0.25*i,0.6,10);              // spin away
+    return v;});
+  const up=0.82;
+  let lift=up*(back((t-C[1])/0.25)-io((t-(e0-0.45))/0.3));
+  if(t>TL.cutaway[0]-0.5) lift=up*(back((t-C[4])/0.25)-io((t-(s7+0.3))/0.4));
+  const aligned=dig.every((d,i)=>Math.abs(((d-CODE[i])%10+10)%10)<0.04||Math.abs(((d-CODE[i])%10+10)%10-10)<0.04);
+  return {dig,lift:Math.max(0,lift),aligned};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RINGY=[-2.7,0.5,-4.9,-2.9,-2.9,-5.5];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(lerp(u.ax,u.ex,k),lerp(u.ay,u.ey,k),0);
+    p.rotation.set(0,k*0.35*Math.sin(t*1.1+i*1.7),0);
+  });
+  // OBJECT-SPECIFIC: dials + rings turn together; shackle pops up when every notch faces its tab
+  const L=lockAt(t); const assembled = t<e0 || t>TL.snaps[5]+0.3;
+  L.dig.forEach((d,i)=>{const a=d*Math.PI*2/10; DL[i].rotation.y=a; GR[i].rotation.y=a;});
+  const lift=assembled?L.lift:0; shackle.position.y+=lift;
+  const legB=LEGB+lift; SPR.scale.y=assembled?(legB-SPB):0.7;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const s=1+snapAge*1.5; ring.scale.set(s,s,s); ring.position.set(parts[snapIdx].position.x+AX,parts[snapIdx].position.y+RINGY[snapIdx],0); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (body + dials)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.85; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.85);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.y=lerp(lerp(-0.5+0.12*Math.sin(t*0.6),-0.2,exCam), -0.22, inCut);
+  pen.rotation.x=0.12*(1-exCam)*(1-inCut);
+  const D=lerp(lerp(31,40,exCam),30.5,inCut);
+  const focusY=lerp(-0.5,-1.0,exCam)*(1-inCut)-0.3*inCut, shift=0.05*D, cx=lerp(0.0,0.45,exCam)*(1-inCut);
+  cam.position.set(cx,focusY-shift+D*0.16,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,aligned:L.aligned,cut,lift};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(combination|padlock|code|apart|body|window|shackle|tabs|spring|secret|dial|ring|notch|cap|line|pops|open|shut|block|four|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ txt(st.aligned?'NOTCHES: LINED UP':'NOTCHES: BLOCKED',W/2,1395,34,st.aligned?'#3DF58A':'#FF6B6B'); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [part, dx, dy, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[gates,AX-0.6,WY[0],'NOTCH RINGS',0,0],[shackle,AX+0.45,WY[1]-0.41,'TABS',1,0.1],[dials,AX+0.9,WY[3],'NUMBER DIALS',1,0.3],[springs,AX-0.25,SPB+0.35,'SPRING',0,0]];
+  const R=C.map(([o,dx,dy,lab,right,dz],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops for the mechanism (e.g. SKRRT!/FWOOSH! for a lighter, KA-CHUNK! for a stapler); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks; const P=[[C[0],'TIK-TIK!',dials,AX-1.6,WY[0]+1.6,'#FFD23F'],[C[1],'KA-CHUNK!',shackle,AX+0.8,2.9,'#FF8A3D'],[C[2],'TIK!',dials,AX-1.6,WY[0]+1.6,'#FFD23F'],[C[4],'SPROING!',shackle,AX+0.8,2.9,'#FF8A3D'],[C[3],'CLACK!',shackle,AX+0.8,2.9,'#FFD23F']];
+  TL.snaps.forEach((sn,i)=>P.push([sn,'CLICK!',parts[i],AX+1.6,RINGY[i],'#FFFFFF']));
+  P.forEach(([t0,w,o,dx,dy,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-170,Math.max(170,x)),Math.max(330,y)); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
