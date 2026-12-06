@@ -27,6 +27,8 @@ def blip(at):
     sfx[s:s+L]+=np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*np.exp(-tt*25)*0.12
 for sn in tl['snaps']: click(sn,0.55,1800); blip(sn+0.02)
 for c in tl['clicks']: click(c,0.7,2600); click(c+0.12,0.4,1500)
+for c in tl.get('ticks',[]): click(c,0.4,2900)
+for r in tl.get('ratchet',[]): click(r,0.22,3400)
 # whoosh at explode
 s=int(tl['explode'][0]*SR); L=int(0.9*SR); tt=np.arange(L)/SR
 sfx[s:s+L]+=np.random.randn(L)*np.sin(np.pi*tt/0.9)*0.08
