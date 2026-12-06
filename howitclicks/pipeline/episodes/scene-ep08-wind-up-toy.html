@@ -1,0 +1,286 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Wind-up tin robot. Faces +z, wind-up key on its right side (+x). The mechanism gears turn about the x axis
+// and are seen through the side wall. MF() makes a frame whose local xy plane is the robot's side (yz) plane.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylZ=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylX=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.rotation.z=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const STEEL=mat(0xdfe6f0), BRASS=mat(0xe0b04a), BRASS2=mat(0xc8962e), YEL=mat(0xffd23f), ORG=mat(0xff8a3d), DKS=mat(0x5d6a94);
+const S_C=[0.65,-0.55], T_C=[0.1,0.25], K_C=[-0.75,-0.3], HIP_Y=-1.4, HIP_Z=-0.3, PIN_R=0.3;   // [y,z] centers in the side plane
+const MF=(par,y,z,xl)=>{const f=new THREE.Group(); f.rotation.y=Math.PI/2; f.position.set(xl,y,z); par.add(f); return f;};   // local x = world -z, local z = world +x
+function gearGeo(r,n,th,d,spokes=0,hub=0.14,saw=false){
+  const s=new THREE.Shape(), st=Math.PI*2/n, rr=r-th;
+  for(let i=0;i<n;i++){const a=i*st; const P=saw?[[rr,a],[r,a+st*0.62],[r*0.97,a+st*0.72],[rr,a+st*0.8]]:[[rr,a],[r,a+st*0.22],[r,a+st*0.5],[rr,a+st*0.72]];
+    P.forEach(([R,A],j)=>{const x=Math.cos(A)*R,y=Math.sin(A)*R; (i||j)?s.lineTo(x,y):s.moveTo(x,y);});}
+  s.closePath();
+  if(spokes){const ri=hub+0.06, ro=rr-0.09, sw=0.16/((ri+ro)/2); for(let k=0;k<spokes;k++){const a1=k*Math.PI*2/spokes+sw/2+0.3, a2=(k+1)*Math.PI*2/spokes-sw/2+0.3;
+    const h=new THREE.Path(); h.moveTo(Math.cos(a1)*ri,Math.sin(a1)*ri); h.absarc(0,0,ro,a1,a2,false); h.lineTo(Math.cos(a2)*ri,Math.sin(a2)*ri); h.absarc(0,0,ri,a2,a1,true); s.holes.push(h);}}
+  const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:10}); g.translate(0,0,-d/2); return g;}
+const gear=(r,n,th,d,m,spokes,saw)=>new THREE.Mesh(gearGeo(r,n,th,d,spokes,0.14,saw),m);
+class Spiral extends THREE.Curve{constructor(r0,r1,turns){super(); this.r0=r0; this.r1=r1; this.n=turns;} getPoint(t){const a=t*Math.PI*2*this.n, r=this.r0+(this.r1-this.r0)*t; return new THREE.Vector3(Math.cos(a)*r,Math.sin(a)*r,0);}}
+// 0 tin body: torso, head with eyes + antenna, chest lights, rivets, swinging arms (shell goes see-through in the cutaway)
+const bodyG=new THREE.Group(); const ARM_L=new THREE.Group(), ARM_R=new THREE.Group();
+{const tin=tm(0xe0483c), tin2=tm(0xb8352b), sil=tm(0xd5dde8), sil2=tm(0x9aa6bb), dk=tm(0x1b2a4a), ye=tm(0xffd23f);
+ box(2.6,3.0,2.6,tin,0,0.1,0,bodyG);                                   // torso
+ box(2.78,0.26,2.78,sil2,0,-1.36,0,bodyG); box(2.78,0.2,2.78,sil2,0,1.56,0,bodyG);   // bottom skirt + shoulder rim
+ box(1.8,1.5,0.08,dk,0,0.3,1.33,bodyG);                                // chest panel
+ [[-0.5,0.65,0xffd23f],[0,0.65,0x3df58a],[0.5,0.65,0x7fe3ff]].forEach(([x,y,c])=>cylZ(0.18,0.1,10,tm(c),x,y,1.39,bodyG));
+ [-0.6,-0.3,0,0.3,0.6].forEach((x,i)=>box(0.14,0.3+0.12*((i*7)%3),0.06,ye,x,-0.05,1.39,bodyG));   // level bars
+ [[-1.15,1.25],[1.15,1.25],[-1.15,-1.05],[1.15,-1.05]].forEach(([x,y])=>cylZ(0.08,0.06,6,sil,x,y,1.32,bodyG));   // front rivets
+ [[1.25,-1.1],[1.25,1.1],[-1.1,-1.1],[-1.1,1.1]].forEach(([y,z])=>cylX(0.08,0.06,6,sil,1.31,y,z,bodyG));        // side rivets
+ const kr=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,5,16),sil); kr.rotation.y=Math.PI/2; kr.position.set(1.32,S_C[0],S_C[1]); bodyG.add(kr);   // key hole ring
+ box(0.06,0.5,0.9,tin2,1.31,-0.75,0.5,bodyG);                          // side vent plate
+ cylZ(0.38,0.3,10,sil2,0,1.8,0,bodyG).rotation.x=0;                    // neck
+ box(1.95,1.5,1.9,sil,0,2.6,0,bodyG);                                  // head
+ box(2.0,0.14,1.95,sil2,0,3.33,0,bodyG);                               // head cap rim
+ [-0.45,0.45].forEach(x=>{cylZ(0.27,0.1,10,ye,x,2.78,0.97,bodyG); cylZ(0.11,0.12,8,dk,x,2.78,1.02,bodyG);});   // eyes
+ box(1.1,0.36,0.06,dk,0,2.2,0.97,bodyG); [-0.33,-0.11,0.11,0.33].forEach(x=>box(0.08,0.28,0.08,sil,x,2.2,1.0,bodyG));   // mouth grille
+ [-1,1].forEach(s=>{cylX(0.3,0.16,10,tin,s*1.05,2.6,0,bodyG); cylX(0.13,0.2,8,ye,s*1.13,2.6,0,bodyG);});      // ears
+ const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.7,6),sil2); ant.position.set(0,3.7,0); bodyG.add(ant);
+ const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(0.2,0),ye); ball.position.set(0,4.12,0); bodyG.add(ball);
+ box(0.08,2.7,2.45,mat(0x2a3768),-1.2,0.1,0,bodyG);                    // inner far wall (dark backdrop for the cutaway)
+ [[ARM_R,1],[ARM_L,-1]].forEach(([A,s])=>{A.position.set(s*1.5,1.15,0.25); bodyG.add(A);
+   cylX(0.3,0.22,10,sil2,0,0,0,A); box(0.42,1.35,0.5,tin2,s*0.05,-0.75,0,A); box(0.48,0.18,0.56,sil,s*0.05,-0.55,0,A);
+   box(0.12,0.32,0.18,ye,s*0.05,-1.55,0.14,A); box(0.12,0.32,0.18,ye,s*0.05,-1.55,-0.14,A);});}
+part('TIN BODY',bodyG,0,2.5,0,0);
+// 1 mainspring: barrel gear with the coiled steel spring, arbor, ratchet wheel + click (pawl)
+const springG=new THREE.Group(); const F1=MF(springG,...S_C,0.2); const BARR=new THREE.Group(), SPRL=new THREE.Group(), RAT=new THREE.Group(), PAWL=new THREE.Group(); F1.add(BARR,SPRL,RAT,PAWL);
+{BARR.add(gear(0.7,30,0.07,0.1,BRASS2)); BARR.children[0].position.z=-0.12;
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(0.62,0.05,4,24),BRASS); rim.position.z=-0.02; BARR.add(rim);
+ const sp=noOl(new THREE.Mesh(new THREE.TubeGeometry(new Spiral(0.12,0.58,6),320,0.03,4),mat(0xeef3fa))); SPRL.add(sp); SPRL.position.z=0.02;
+ cylZ(0.08,0.9,8,STEEL,0,0,0.2,F1);
+ RAT.add(gear(0.25,12,0.07,0.07,YEL,0,true)); RAT.position.z=0.42; cylZ(0.1,0.12,8,STEEL,0,0,0.04,RAT);
+ PAWL.position.set(-0.42,0.3,0.42); box(0.08,0.08,0.12,STEEL,0,0,0,PAWL); const pw=box(0.36,0.08,0.06,DKS,0.17,-0.07,0,PAWL); pw.rotation.z=-0.45;
+ const psp=noOl(new THREE.Mesh(new THREE.TubeGeometry(new Spiral(0.02,0.09,2),40,0.012,3),STEEL)); psp.position.z=0.05; PAWL.add(psp);}
+part('MAINSPRING',springG,0,0.3,0.6,-3.6);
+// 2 wind-up key: steel shaft through the side wall, gold butterfly grip
+const keyG=new THREE.Group(); const F2=MF(keyG,...S_C,0); const KEYR=new THREE.Group(); F2.add(KEYR);
+{cylZ(0.09,1.7,8,STEEL,0,0,1.25,KEYR); cylZ(0.17,0.12,10,BRASS,0,0,1.55,KEYR); cylZ(0.2,0.22,10,YEL,0,0,2.1,KEYR);
+ box(0.14,1.0,0.3,YEL,0,0,2.2,KEYR);
+ [-1,1].forEach(s=>{cylX(0.42,0.14,12,YEL,0,s*0.6,2.28,KEYR); cylX(0.15,0.18,8,mat(0x1b2030),0,s*0.66,2.28,KEYR);});}
+part('WIND-UP KEY',keyG,0,-2.2,0.8,-3.0);
+// 3 gear train: big wheel + pinion on one axle, bridge plate
+const trainG=new THREE.Group(); const F3=MF(trainG,...T_C,0.2); const T1=new THREE.Group(); F3.add(T1);
+{T1.add(gear(0.6,36,0.06,0.08,BRASS,5)); T1.children[0].position.z=-0.3; const pn=new THREE.Mesh(gearGeo(0.24,9,0.07,0.16),STEEL); pn.position.z=-0.12; T1.add(pn);
+ cylZ(0.05,1.1,6,STEEL,0,0,-0.1,T1);
+ const br=box(1.4,0.22,0.06,DKS,0.4,0.05,0.5,F3); br.rotation.z=-0.55; cylZ(0.09,0.08,8,mat(0xff3b5c),0,0,0.52,F3);}
+part('GEAR TRAIN',trainG,0,0.4,0.4,3.6);
+// 4 crank (the secret, orange): crank gear + two offset pins on opposite sides
+const crankG=new THREE.Group(); const F4=MF(crankG,...K_C,-0.1); const CRK=new THREE.Group(); F4.add(CRK);
+{CRK.add(gear(0.42,24,0.06,0.08,ORG,0)); cylZ(0.07,1.6,6,STEEL,0,0,0.1,CRK);
+ [[0,0.6],[Math.PI,-0.5]].forEach(([a,lz])=>{const c=Math.cos(a),s=Math.sin(a); const web=box(PIN_R+0.18,0.16,0.08,ORG,c*PIN_R/2,s*PIN_R/2,lz,CRK); web.rotation.z=a;
+   cylZ(0.07,0.3,8,YEL,c*PIN_R,s*PIN_R,lz+(lz>0?-0.12:0.12),CRK);});}
+part('CRANK',crankG,0,-1.6,0.8,3.0);
+// 5 legs: hips under the body, slotted levers reach up to the crank pins, big tin feet
+const legsG=new THREE.Group(); const LEG_R=new THREE.Group(), LEG_L=new THREE.Group();
+[[LEG_R,0.6],[LEG_L,-0.6]].forEach(([L,x])=>{L.position.set(x,HIP_Y,HIP_Z); legsG.add(L);
+  cylX(0.2,0.5,10,STEEL,0,0,0,L); box(0.55,1.0,0.6,mat(0x9aa6bb),0,-0.62,0,L); box(0.6,0.12,0.66,mat(0xd5dde8),0,-0.2,0,L);
+  box(0.72,0.32,1.35,mat(0xe0483c),0,-1.24,0.25,L); box(0.74,0.1,0.2,YEL,0,-1.12,0.9,L);
+  box(0.06,0.95,0.06,DKS,0.04,0.5,0.07,L); box(0.06,0.95,0.06,DKS,0.04,0.5,-0.07,L); box(0.08,0.08,0.22,DKS,0.04,0.98,0,L);});   // slotted lever
+part('LEGS',legsG,0,-2.4,0.6,0);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); ring.rotation.y=Math.PI/2; pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+// OBJECT-SPECIFIC: wind-up toy motion (key winds the spring past the ratchet; the spring drives gears -> crank -> legs)
+const STEP=1.0;   // one crank turn = two steps
+function toyAt(t){
+  const C=TL.clicks, e0=TL.explode[0], s6=TL.lines[6].s, w0=s6+0.5, w1=s6+4.0;
+  const W=io((t-w0)/(w1-w0));
+  let th=0, walking=false;
+  if(t>0.3){th+=Math.PI*2*(Math.min(t,e0-0.05)-0.3)/STEP; if(t<e0-0.05) walking=true;}
+  if(t>C[3]){th+=Math.PI*2*(t-C[3])/STEP; walking=true;}
+  const R=t>C[3]?t-C[3]:0;
+  return {th,W,R,walking,winding:t>w0&&t<w1};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,0.6,0,3.2],[0.2,0.65,-0.55,0.9],[2.1,0.65,-0.55,0.8],[0.2,0.1,0.25,0.8],[0.0,-0.75,-0.3,0.6],[0,-2.3,0.2,1.4]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,0,k*0.12*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: key + arbor + ratchet turn while winding (pawl clicks over each tooth); when released the barrel turns the gears, the crank pins rock the legs
+  const M=toyAt(t); const KA=-M.W*2*Math.PI*2;
+  KEYR.rotation.z=KA; RAT.rotation.z=KA; PAWL.rotation.z=M.winding?0.35*((M.W*24)%1):0;
+  const wnd=M.W*(1-0.55*cl(M.R/9)); SPRL.scale.setScalar(1-0.22*wnd); SPRL.rotation.z=KA+M.th*0.17;
+  CRK.rotation.z=M.th+Math.PI/2; T1.rotation.z=-M.th*0.42/0.6; BARR.rotation.z=M.th*0.42/0.6*0.24/0.7;
+  [[LEG_R,M.th+Math.PI/2],[LEG_L,M.th+Math.PI*1.5]].forEach(([L,a])=>{const pz=K_C[1]-PIN_R*Math.cos(a)*(1), py=K_C[0]+PIN_R*Math.sin(a); L.rotation.x=Math.atan2(pz-HIP_Z,py-HIP_Y);});
+  ARM_R.rotation.x=-0.9*LEG_R.rotation.x; ARM_L.rotation.x=-0.9*LEG_L.rotation.x;
+  const bob=M.walking?Math.abs(Math.sin(M.th)):0; pen.position.y=0.1*bob; pen.rotation.z=M.walking?0.04*Math.sin(M.th):0;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const R=RC[snapIdx], s=R[3]*(1+snapAge*0.8); ring.scale.set(s,s,s); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+R[0]+0.3,pp.y-b.y+R[1],pp.z-b.z+R[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (tin shell)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.88; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.88);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.y=lerp(lerp(-0.8+0.12*Math.sin(t*0.6),-0.75,exCam), -0.62, inCut);
+  pen.rotation.x=0;
+  const D=lerp(lerp(24,37,exCam),20,inCut);
+  const focusY=lerp(0.7,0.9,exCam)*(1-inCut)+(0.45)*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.16,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,M,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(wind|toy|walk|apart|body|tin|motor|mainspring|steel|spring|key|turn|tighter|secret|gear|crank|legs|energy|ratchet|unwinds|steps|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const M=st.M; let lab,col;
+    if(M.walking){ const l=(Math.floor((t-TL.clicks[3])/0.5)%2)===0; lab=l?'STEP: LEFT':'STEP: RIGHT'; col=l?'#3DF58A':'#FFD23F'; }
+    else if(M.W<=0.001){lab='SPRING: LOOSE'; col='#FF6B6B';} else if(M.W<0.999){lab='SPRING: WINDING'; col='#FFD23F';} else {lab='SPRING: WOUND'; col='#3DF58A';}
+    txt(lab,W/2,1395,34,col); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[F1,-0.35,0.3,0.1,'MAINSPRING',0],[F1,-0.3,0.22,0.45,'RATCHET',0],[F3,0.1,0.35,-0.3,'GEAR TRAIN',0],[F4,0,0,0.1,'CRANK',0]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops for the mechanism (KRIK! for the ratchet, TAP! for the feet); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks; const P=[[C[0],'TAP!',legsG,-0.6,-2.2,1.2,'#FFD23F'],[C[1],'TAP!',legsG,0.6,-2.2,1.2,'#FFD23F']];
+  TL.ratchet.filter((x,i)=>i%6===0).forEach((x,i)=>P.push([x,i%2?'KRIK!':'KRRK!',keyG,2.3,S_C[0]+1.3,S_C[1]-0.3,i%2?'#FFD23F':'#FF8A3D']));
+  TL.ticks.filter(x=>x>=C[3]&&x<TL.endcard).forEach((x,i)=>P.push([x,'TAP!',legsG,i%2?0.6:-0.6,-2.4,1.2,i%2?'#FFD23F':'#FF8A3D']));
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+0.4,RC[i][1]-b.y+RC[i][3]*0.5+0.3,RC[i][2]-b.z+RC[i][3]*0.5,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-170,Math.max(170,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
