@@ -4,7 +4,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-05 qfZEbZ26nwc: Click pen (retractable ballpoint)
 - DONE 2026-12-05 F42r3MjUXMI: Lighter (flint wheel + gas valve)
 - DONE 2026-12-06 Pmsf184QN0g: Stapler (IG https://www.instagram.com/reel/Dglf12YBahD/)
-- Phone touch screen (pixels + touch layer) — viewer request 2026-12-05
+- DONE 2026-12-06 F6SNUCE3DaQ: Phone touch screen (pixels + touch layer) — viewer request 2026-12-05 (IG https://www.instagram.com/reel/Dgl6RF7MGdw/)
 - Pin tumbler door lock + key
 - Combination padlock
 - Mechanical watch (mainspring + escapement)
