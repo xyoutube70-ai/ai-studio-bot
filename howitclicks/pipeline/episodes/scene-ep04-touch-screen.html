@@ -1,0 +1,305 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ax=0){obj.userData={name,ay,ey,ex,ax}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Smartphone lying in local XZ (width = X, length = Z, top of phone at -Z), screen facing local +Y.
+// The whole group is tilted toward the camera (pen.rotation.x) so the screen faces the viewer.
+const PW=3.4, PL=7.0, PR=0.5;
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cyl=(r1,r2,h,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+function rrShape(w,l,r){const s=new THREE.Shape(),x=-w/2,y=-l/2; s.moveTo(x+r,y); s.lineTo(x+w-r,y); s.quadraticCurveTo(x+w,y,x+w,y+r); s.lineTo(x+w,y+l-r); s.quadraticCurveTo(x+w,y+l,x+w-r,y+l); s.lineTo(x+r,y+l); s.quadraticCurveTo(x,y+l,x,y+l-r); s.lineTo(x,y+r); s.quadraticCurveTo(x,y,x+r,y); return s;}
+function slab(w,l,r,h,m,hole){const s=rrShape(w,l,r); if(hole){const hs=rrShape(w-2*hole,l-2*hole,Math.max(0.05,r-hole)); s.holes.push(hs);}
+  const g_=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:3}); g_.rotateX(-Math.PI/2); g_.translate(0,-h/2,0); return new THREE.Mesh(g_,m);}
+const noOl=o=>{o.userData.noOl=true; return o;};
+const DARK=mat(0x1b2030), METAL=mat(0xc9d3df), BLACK=mat(0x0c0f18);
+// 0 back case: aluminium frame + back plate, buttons, USB-C port, speaker holes, camera module
+const caseG=new THREE.Group();
+{const back=slab(PW,PL,PR,0.1,mat(0x3a5a9c)); back.position.y=-0.16; caseG.add(back);
+ const rimM=mat(0xb8c4d6); const rimO=slab(PW,PL,PR,0.6,rimM,0.1); rimO.position.y=0.1; caseG.add(rimO);
+ box(0.08,0.12,0.75,METAL,PW/2+0.03,0.08,-1.6,caseG); box(0.08,0.12,0.5,METAL,PW/2+0.03,0.08,-0.6,caseG);   // volume buttons
+ box(0.08,0.12,0.9,METAL,-PW/2-0.03,0.08,-1.2,caseG);                                                        // power button
+ box(0.8,0.1,0.06,BLACK,0,0.06,PL/2-0.02,caseG);                                                             // USB-C port
+ [-1.0,-0.8,-0.6,0.6,0.8,1.0].forEach(x=>box(0.08,0.07,0.06,BLACK,x,0.06,PL/2-0.02,caseG));                  // speaker holes
+ const cam=new THREE.Group(); cam.position.set(-0.85,-0.08,-2.55); caseG.add(cam);                            // camera module inside
+ box(1.2,0.16,1.2,mat(0x2a2f3d),0,0,0,cam);
+ [[-0.27,-0.27],[0.27,-0.27],[-0.27,0.27]].forEach(([x,z])=>{cyl(0.2,0.2,0.2,10,BLACK,x,0.04,z,cam); cyl(0.11,0.11,0.21,10,mat(0x4d6fd6),x,0.05,z,cam);});
+ cyl(0.08,0.08,0.2,8,mat(0xffd23f),0.27,0.04,0.27,cam);}                                                     // flash
+part('BACK CASE',caseG,0,-4.7,-0.5);
+// 1 battery: flat lithium pack with label + connector
+const batt=new THREE.Group();
+{box(2.7,0.14,3.7,mat(0x2c2f38),0,0,0,batt); box(2.2,0.02,2.2,mat(0xffd23f),0,0.08,0.1,batt);
+ box(1.4,0.02,0.18,mat(0x121a33),0,0.095,-0.4,batt); box(0.9,0.02,0.14,mat(0x121a33),-0.25,0.095,0.0,batt);   // label print
+ box(0.5,0.05,0.35,mat(0xd04545),0.95,0.07,-2.0,batt); box(0.25,0.04,0.3,BLACK,0.95,0.1,-2.25,batt);}       // flex + connector
+part('BATTERY',batt,0.04,-2.8,0.9,0);
+batt.userData.az=1.25;
+// 2 logic board: green PCB with chips, shield can, connectors
+const board=new THREE.Group();
+{box(2.9,0.06,2.4,mat(0x1f7a4a),0,0,0,board);
+ box(0.9,0.1,0.9,mat(0x2a2f3d),0.45,0.08,0.1,board); box(0.5,0.02,0.5,mat(0xff8a3d),0.45,0.14,0.1,board);      // main chip
+ box(1.1,0.12,0.7,METAL,0.25,0.09,-0.75,board);                                                               // shield can
+ box(0.45,0.08,0.6,BLACK,-0.95,0.07,0.5,board);
+ for(let i=0;i<6;i++) box(0.12,0.05,0.08,mat(0xffd23f),-1.25+i*0.2,0.06,1.05,board);                          // tiny parts
+ const hole=cyl(0.62,0.62,0.07,12,BLACK,-0.85,0,-0.62,board); hole.userData.noOl=true;}                       // camera cut-out
+part('LOGIC BOARD',board,0.12,-1.0,-1.3,0);
+board.userData.az=-2.0;
+// 3 display: dark panel + pixel screen (canvas texture)
+const disp=new THREE.Group();
+const sc=document.createElement('canvas'); sc.width=160; sc.height=336; const sg=sc.getContext('2d');
+const stex=new THREE.CanvasTexture(sc); stex.magFilter=THREE.NearestFilter; stex.minFilter=THREE.NearestFilter; stex.colorSpace=THREE.SRGBColorSpace;
+const SW=PW-0.36, SL=PL-0.4;
+{const dp=slab(PW-0.22,PL-0.22,PR-0.1,0.07,mat(0x0c0f18)); disp.add(dp);
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(SW,SL),new THREE.MeshBasicMaterial({map:stex})); pl.rotation.x=-Math.PI/2; pl.position.y=0.037; noOl(pl); disp.add(pl);
+ box(0.9,0.02,0.5,mat(0xd04545),0.6,-0.045,2.6,disp);}                                                        // display flex
+part('DISPLAY',disp,0.3,0.8,0.9);
+// 4 touch grid (key part): see-through film with orange row/column electrodes and a touch-controller chip
+const touch=new THREE.Group();
+const NC=7, NR=13, cols=[], rows=[];
+const filmM=new THREE.MeshBasicMaterial({color:0x9fd8ff,transparent:true,opacity:0.18,depthWrite:false});
+{const f=slab(PW-0.24,PL-0.24,PR-0.1,0.02,filmM); noOl(f); touch.add(f);
+ for(let i=0;i<NC;i++){const m=new THREE.MeshBasicMaterial({color:0xff8a3d,transparent:true}); const o=box(0.04,0.025,SL-0.1,m,(i+0.5)/NC*SW-SW/2,0.004,0,touch); noOl(o); cols.push(o);}
+ for(let j=0;j<NR;j++){const m=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true}); const o=box(SW-0.1,0.025,0.04,m,0,0.012,(j+0.5)/NR*SL-SL/2,touch); noOl(o); rows.push(o);}}
+const chipG=new THREE.Group(); chipG.position.set(0,0.02,PL/2-0.19); touch.add(chipG);
+box(0.7,0.07,0.2,mat(0x121a33),0,0,0,chipG); box(0.4,0.02,0.1,mat(0xff8a3d),0,0.045,0,chipG);
+const chipGlow=new THREE.MeshBasicMaterial({color:0x3df58a,transparent:true,opacity:0}); const cgl=box(0.86,0.04,0.32,chipGlow,0,-0.01,0,chipG); noOl(cgl);
+// glowing touch point + charge pixels
+const dotM=new THREE.MeshBasicMaterial({color:0x3df58a,transparent:true,opacity:0,side:THREE.DoubleSide});
+const dot=new THREE.Mesh(new THREE.RingGeometry(0.12,0.24,12),dotM); dot.rotation.x=-Math.PI/2; dot.position.y=0.03; noOl(dot); touch.add(dot);
+const charges=[]; for(let i=0;i<8;i++){const c=box(0.09,0.09,0.09,new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true}),0,0,0,touch); noOl(c); charges.push(c);}
+part('TOUCH GRID',touch,0.36,2.6,-0.8);
+// 5 cover glass (shell, almost clear) with front camera hole and earpiece slot
+const glass=new THREE.Group(); const shellMats=[];
+const glassM=mat(0xbfe6ff,{transparent:true,opacity:0.3,depthWrite:false}); shellMats.push(glassM);
+{const gs=slab(PW-0.02,PL-0.02,PR,0.06,glassM); noOl(gs); glass.add(gs); const ge=slab(PW+0.02,PL+0.02,PR,0.065,mat(0x070b18),0.05); noOl(ge); glass.add(ge);
+ cyl(0.09,0.09,0.065,10,BLACK,0,0,-PL/2+0.38,glass); box(0.7,0.065,0.06,mat(0x2a2f3d),0,0,-PL/2+0.17,glass);}
+part('COVER GLASS',glass,0.42,4.4,0.6);
+// finger (not a part): skin capsule with a nail, tip at the group origin
+const finger=new THREE.Group(); pen.add(finger);
+{const skin=mat(0xf0b08a); const c=new THREE.Mesh(new THREE.CapsuleGeometry(0.36,2.6,3,7),skin); c.position.y=1.66; finger.add(c);
+ const c2=new THREE.Mesh(new THREE.CapsuleGeometry(0.4,1.4,3,7),skin); c2.position.set(0,3.6,0.35); c2.rotation.x=0.35; finger.add(c2);
+ box(0.4,0.6,0.08,mat(0xffd9d0),0,0.55,0.33,finger); box(0.5,0.04,0.04,mat(0xc98466),0,1.6,0.35,finger); box(0.5,0.04,0.04,mat(0xc98466),0,2.6,0.37,finger);}
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; [...parts,finger].forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const tr=o.material.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).multiplyScalar(1).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+// pixel home screen
+const ICON=['#FF6B6B','#FFD23F','#3DF58A','#4D9BFF','#B07CFF','#FF8A3D','#3DD6F5','#FF7FC8','#9BE15D','#FFB677','#6B8CFF','#F55D8A','#5DE1C8','#FFE066','#A0A8FF','#FF9F43','#7CFFB2','#FF5E5E','#5EC8FF','#D27CFF'];
+const iconC=(c,r)=>[14+c*36+13,32+r*46+13];
+const TAPS=[[1,1],[2,3],[1,2],[2,2]];
+function tapLocal(i){const [cx,cy]=iconC(...TAPS[i%TAPS.length]); return [(cx/160-0.5)*SW,(cy/336-0.5)*SL];}
+function drawScreen(t,tapI,touchV,react){
+  const gr=sg.createLinearGradient(0,0,0,336); gr.addColorStop(0,'#2B3C8F'); gr.addColorStop(0.6,'#5A2F8F'); gr.addColorStop(1,'#E0614A'); sg.fillStyle=gr; sg.fillRect(0,0,160,336);
+  sg.fillStyle='rgba(255,255,255,0.10)'; for(let i=0;i<6;i++) sg.fillRect(0,200+i*16,160,6);
+  sg.fillStyle='#fff'; sg.font='9px PS2'; sg.textBaseline='top'; sg.fillText('12:00',8,6); sg.fillRect(130,7,16,7); sg.fillStyle='#3DF58A'; sg.fillRect(131,8,11,5); sg.fillStyle='#fff'; sg.fillRect(146,9,2,3);
+  for(let r=0;r<4;r++)for(let c=0;c<4;c++){const [x,y]=iconC(c,r); const hit=tapI>=0&&TAPS[tapI%TAPS.length][0]===c&&TAPS[tapI%TAPS.length][1]===r;
+    const s=hit?13*(1-0.18*touchV):13; sg.fillStyle='#070b18'; sg.fillRect(x-s+2,y-s+2,2*s,2*s); sg.fillStyle=ICON[r*4+c]; sg.fillRect(x-s,y-s,2*s,2*s);
+    sg.fillStyle='rgba(255,255,255,0.85)'; sg.fillRect(x-4,y-4,8,8); sg.fillStyle='rgba(255,255,255,0.55)'; sg.fillRect(x-9,y+17,18,3);
+    if(hit&&touchV>0){sg.fillStyle=`rgba(255,255,255,${0.6*touchV})`; sg.fillRect(x-s,y-s,2*s,2*s);}}
+  sg.fillStyle='rgba(255,255,255,0.22)'; sg.fillRect(10,290,140,38); for(let c=0;c<4;c++){sg.fillStyle=ICON[16+c]; sg.fillRect(19+c*34,297,24,24);}
+  if(tapI>=0&&react>0){const [x,y]=iconC(...TAPS[tapI%TAPS.length]); const rr=8+react*60; sg.strokeStyle=`rgba(61,245,138,${1-react})`; sg.lineWidth=4; sg.strokeRect(x-rr,y-rr,2*rr,2*rr);}
+  stex.needsUpdate=true;
+}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(2.0,2.25,20),ringM); ring.rotation.x=-Math.PI/2; pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const FDIR=new THREE.Vector3(0.75,0.4,0.55).normalize();
+const LIFT=[0,0,0,0.55,1.15,1.8];   // OBJECT-SPECIFIC: cutaway layer peel (local +Y)
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.8)*cl((c1-t)/0.8);
+  // OBJECT-SPECIFIC: each click = a finger tap. Down -> grid lines under the finger light up, charge flows into the finger, chip reads it, pixels react.
+  const relAt=i=> i===2 ? TL.lines[6].e-0.3 : i===3 ? TL.lines[7].e-0.7 : TL.clicks[i]+0.45;
+  let touchV=0, cur=-1, hover=9, since=0, react=0;
+  TL.clicks.forEach((c,i)=>{ const r=relAt(i);
+    if(t>=c-0.7 && t<r+0.7){ cur=i;
+      if(t<c) hover=Math.min(hover,3.2*(1-ease((t-(c-0.7))/0.7)));
+      else if(t<r){hover=0; touchV=Math.max(touchV,cl((t-c)/0.08)); since=t-c;}
+      else hover=Math.min(hover,3.2*ease((t-r)/0.6));
+    }
+    if(t>=c+0.25 && t<c+1.25) react=Math.max(react,(t-c-0.25));
+  });
+  const assembled = t<e0 || t>TL.snaps[5]+0.3;
+  let activePart=-1,snapAge=99,snapPos=null;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapPos=u.ay;}
+    const y=lerp(u.ay,u.ey,k)+LIFT[i]*inCut, x=lerp(u.ax,u.ex,k), z=lerp(0,0,k)+(u.az||0)*(1-0)*0;
+    p.rotation.set(0,k*0.35*Math.sin(t*1.3+i),0);
+    p.position.set(x,y,(u.az||0));
+  });
+  // touch grid reaction
+  const [tx,tz]=cur>=0?tapLocal(cur):[0,0];
+  let ci=Math.floor((tx+SW/2)/SW*NC), ri=Math.floor((tz+SL/2)/SL*NR);
+  const gridVis = assembled ? lerp(0.12,1,cut) : 1;
+  cols.forEach((o,i)=>{const on=i===ci&&touchV>0; o.material.color.setHex(on?0x3df58a:0xff8a3d); o.material.opacity=on?1:gridVis; o.scale.x=on?1.8:1;});
+  rows.forEach((o,j)=>{const on=j===ri&&touchV>0; o.material.color.setHex(on?0x3df58a:0xffd23f); o.material.opacity=on?1:gridVis; o.scale.z=on?1.8:1;});
+  filmM.opacity=assembled?lerp(0.02,0.22,cut):0.22;
+  dot.position.set(tx,0.03,tz); dotM.opacity=touchV*(0.6+0.4*Math.sin(t*14)); const ds=1+0.4*Math.sin(t*10); dot.scale.set(ds,ds,ds);
+  chipGlow.opacity=touchV*cl((since-0.12)/0.1)*(0.7+0.3*Math.sin(t*16));
+  // charge pixels: rise from the grid into the fingertip while touching (cutaway only)
+  const gTop=parts[5].position.y-parts[4].position.y+0.03;
+  charges.forEach((c,i)=>{const ph=((t*1.4+i/charges.length)%1); c.visible=touchV>0&&cut>0.5; const a=i*2.4+t*2;
+    c.position.set(tx+Math.cos(a)*0.35*(1-ph),0.05+ph*gTop,tz+Math.sin(a)*0.35*(1-ph)); c.material.opacity=1-ph*0.6;});
+  drawScreen(t,cur,touchV,react>0&&react<1?react:0);
+  // finger: tip sits on the cover glass top
+  finger.visible = cur>=0 && hover<3.1 && (assembled||cut>0.5);
+  const glassTop=parts[5].position.y+0.03;
+  finger.position.set(tx,glassTop+hover,tz); finger.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),FDIR);
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const s=1+snapAge*1.2; ring.scale.set(s,s,s); ring.position.y=snapPos+0.5; ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (cover glass)
+  glassM.opacity=0.3-cut*0.12; olShell.forEach(m=>m.opacity=0.95-cut*0.5);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(0xffffff);o.material.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.x=lerp(lerp(1.05,0.42,exCam),0.78,inCut);
+  pen.rotation.y=lerp(0.22*Math.sin(t*0.6),-0.42,inCut)*(1-exCam)+exCam*0.25*Math.sin(t*0.5);
+  const D=lerp(lerp(20.5,35,exCam),23,inCut);
+  const focusY=lerp(0.2,1.5,exCam)+0.5*inCut, shift=0.055*D;
+  cam.position.set(0,focusY-shift+D*0.16,D); cam.lookAt(0,focusY-shift,0);
+  return {activePart,touch:touchV,cut};
+}
+
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(phone|screen|touch|apart|back|case|frame|battery|logic|board|chips|secret|display|invisible|grid|glass|finger|charge|pixels|resets|buttons|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ txt(st.touch>0.5?'TOUCH: FOUND':'TOUCH: NONE',W/2,1395,34,st.touch>0.5?'#3DF58A':'#FF6B6B'); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [part, dx, dy, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[glass,1.55,0,'COVER GLASS',1,-2.6],[touch,-1.0,0.02,'TOUCH GRID',0,-1.2],[disp,1.3,0.04,'PIXELS',1,1.4],[chipG,0,0.05,'TOUCH CHIP',0,0]];
+  const R=C.map(([o,dx,dy,lab,right,dz],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops for the mechanism (e.g. SKRRT!/FWOOSH! for a lighter, KA-CHUNK! for a stapler); keep the CLICK! on snaps
+function pops(t){
+  const P=[]; TL.clicks.forEach((c,i)=>{P.push([c,'TAP!',finger,1.1,2.4,'#FFD23F']); P.push([c+0.35,i>=2?'BZZT!':'PING!',chipG,-1.2,0.2,'#FF8A3D']);});
+  TL.snaps.forEach((sn,i)=>P.push([sn,'CLICK!',parts[i],1.2,0.3,'#FFFFFF']));
+  P.forEach(([t0,w,o,dx,dy,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-170,Math.max(170,x)),Math.max(330,y)); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
