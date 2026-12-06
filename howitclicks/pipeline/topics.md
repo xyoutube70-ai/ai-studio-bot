@@ -7,7 +7,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-06 F6SNUCE3DaQ: Phone touch screen (pixels + touch layer) — viewer request 2026-12-05 (IG https://www.instagram.com/reel/Dgl6RF7MGdw/)
 - DONE 2026-12-06 8VrvHqSEeEo: Pin tumbler door lock + key (IG https://www.instagram.com/reel/Dgl7SXeBa7J/)
 - DONE 2026-12-06 gTldGMLEeeA: Combination padlock (IG https://www.instagram.com/reel/Dgl_siOMCRz/)
-- Mechanical watch (mainspring + escapement)
+- IG-only 2026-12-06 https://www.instagram.com/reel/Dgmh3HettzH/: Mechanical watch (mainspring + escapement) — MP4 howitclicks/ep07-mechanical-watch.mp4; YouTube upload throttled, upload next run (title "How Does a Watch Tick With No Battery? ⌚ #shorts")
 - Wind-up toy
 - Toilet flush (fill valve + flapper)
 - Retractable tape measure
