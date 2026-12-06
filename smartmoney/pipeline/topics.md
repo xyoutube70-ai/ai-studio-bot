@@ -4,7 +4,7 @@ Already on the channel before this list (never repeat): claw machines, gas pump 
 hotel keycards & locks, traffic light cabinets, drive-thru headsets, escalator steps, ice vending shacks, supermarket barcode scanners,
 airplane toilets, highway toll readers, laundromat washers, vending machine markups, touchless car washes, checked bag systems, ATMs, Coinstar.
 
-- Gas station air machine ($2 air)
+- DONE 2026-12-06 onQjbVEBq0w: Gas station air machine ($2 air)
 - Self-checkout kiosk
 - Movie theater popcorn (machine + margin)
 - Soda fountain machine
