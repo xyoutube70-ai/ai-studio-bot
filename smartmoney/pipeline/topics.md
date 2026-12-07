@@ -5,7 +5,7 @@ hotel keycards & locks, traffic light cabinets, drive-thru headsets, escalator s
 airplane toilets, highway toll readers, laundromat washers, vending machine markups, touchless car washes, checked bag systems, ATMs, Coinstar.
 
 - DONE 2026-12-06 onQjbVEBq0w: Gas station air machine ($2 air)
-- Self-checkout kiosk
+- DONE 2026-12-07 l5ZcrnYXgnc: Self-checkout kiosk
 - Movie theater popcorn (machine + margin)
 - Soda fountain machine
 - Starbucks-style espresso machine
