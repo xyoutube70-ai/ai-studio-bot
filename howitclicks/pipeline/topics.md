@@ -9,7 +9,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-06 gTldGMLEeeA: Combination padlock (IG https://www.instagram.com/reel/Dgl_siOMCRz/)
 - DONE 2026-12-06 5ybu2apzBz8: Mechanical watch (mainspring + escapement) (IG https://www.instagram.com/reel/Dgmh3HettzH/)
 - DONE 2026-12-06 IQ_ZeSLmqCw: Wind-up toy (IG https://www.instagram.com/reel/Dgnf-dlqlPo/)
-- Toilet flush (fill valve + flapper)
+- DONE 2026-12-07 RcvItsFG9nw: Toilet flush (fill valve + flapper) (IG https://www.instagram.com/reel/DgoknetzPIg/)
 - Retractable tape measure
 - Automatic umbrella
 - Zipper
