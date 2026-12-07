@@ -1,0 +1,294 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Toilet: bowl in front (+z), tank on the back deck. Inside the tank (seen through the front wall in the cutaway):
+// flush valve + overflow tube in the middle, rubber flapper on the drain hole, handle lever + lift chain on the left,
+// fill valve + orange float cup on the right. Tank inner floor y=0.15, full water line y=2.0, tank center z=-1.3.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylY=(r,len,n,m,x=0,y=0,z=0,par,r2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r2??r,len,n),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylZ=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylX=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.rotation.z=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const STEEL=mat(0xdfe6f0), CHROME=mat(0xeef3fa), YEL=mat(0xffd23f), ORG=mat(0xff8a3d), DKS=mat(0x5d6a94), PLAS=mat(0x8d9bc4), RUB=mat(0xd2404f), RUB2=mat(0xa93042);
+const WAT=mat(0x3da5ff,{transparent:true,opacity:0.5,depthWrite:false}), WAT2=mat(0x6cc4ff,{transparent:true,opacity:0.8,depthWrite:false});
+const TZ=-1.3, FLOOR=0.15, BZ=0.9, BSZ=1.2;
+// 0 toilet: ceramic bowl + pedestal (lathe), seat, back deck, hollow tank with lid (shell goes see-through in the cutaway), tank water + bowl water
+const toiletG=new THREE.Group(); let TANKW, BOWLW, TRAPW; const JETS=[], SWIRL=[];
+{const cer=tm(0xf2f5fa), cer2=tm(0xc9d3e3), seatM=tm(0xe3e9f3), dk=mat(0x2a3768);
+ const prof=[[0.001,-3.6],[1.0,-3.6],[1.0,-3.45],[0.72,-3.25],[0.66,-2.3],[0.85,-1.75],[1.3,-1.2],[1.5,-0.6],[1.55,-0.25],[1.5,-0.15],[1.36,-0.15],[1.28,-0.4],[0.95,-0.9],[0.5,-1.25],[0.001,-1.32]].map(([r,y])=>new THREE.Vector2(r,y));
+ const bowl=noOl(new THREE.Mesh(new THREE.LatheGeometry(prof,16),cer)); bowl.scale.z=BSZ; bowl.position.z=BZ; toiletG.add(bowl);
+ const rimO=new THREE.Mesh(new THREE.TorusGeometry(1.53,0.07,4,24),cer2); rimO.rotation.x=Math.PI/2; rimO.scale.y=BSZ; rimO.position.set(0,-0.2,BZ); toiletG.add(rimO);
+ const foot=new THREE.Mesh(new THREE.TorusGeometry(1.0,0.06,4,20),cer2); foot.rotation.x=Math.PI/2; foot.scale.y=BSZ; foot.position.set(0,-3.5,BZ); toiletG.add(foot);
+ const seat=new THREE.Mesh(new THREE.TorusGeometry(1.3,0.15,5,22),seatM); seat.rotation.x=Math.PI/2; seat.scale.set(1,BSZ,0.6); seat.position.set(0,-0.03,BZ+0.05); toiletG.add(seat);
+ [-0.6,0.6].forEach(x=>box(0.3,0.14,0.3,CHROME,x,-0.02,-0.55,toiletG));                    // seat hinges
+ box(2.3,1.3,1.5,cer,0,-0.7,-1.35,toiletG);   // back deck under the tank
+ [-1,1].forEach(s=>cylY(0.12,0.12,8,cer2,s*0.85,-3.53,0.25,toiletG));                   // floor bolt caps
+ // tank walls
+ box(3.5,3.2,0.12,cer,0,1.6,-0.51,toiletG); box(3.5,3.2,0.12,cer,0,1.6,-2.09,toiletG);
+ box(0.12,3.2,1.7,cer,-1.69,1.6,TZ,toiletG); box(0.12,3.2,1.7,cer,1.69,1.6,TZ,toiletG); box(3.5,0.15,1.7,cer,0,0.075,TZ,toiletG);
+ box(3.72,0.24,1.92,cer,0,3.32,TZ,toiletG); box(3.6,0.08,1.82,cer2,0,3.17,TZ,toiletG);   // lid
+ box(3.3,3.0,0.04,dk,0,1.6,-2.01,toiletG);                                                 // dark inner back wall (cutaway backdrop)
+ box(0.6,1.0,0.6,dk,-0.2,-0.5,TZ,toiletG);                                                 // trapway pipe (inside the deck)
+ // water
+ const wg=new THREE.BoxGeometry(3.24,1,1.44); wg.translate(0,0.5,0); TANKW=noOl(new THREE.Mesh(wg,WAT)); TANKW.position.set(0,FLOOR,TZ); TANKW.renderOrder=5; toiletG.add(TANKW);
+ TRAPW=noOl(cylY(0.2,1,8,WAT2,-0.2,0,TZ,toiletG)); TRAPW.geometry.translate(0,-0.5,0); TRAPW.renderOrder=6;
+ BOWLW=noOl(cylY(1,0.04,18,WAT2,0,-1.0,BZ,toiletG)); BOWLW.renderOrder=6;
+ for(let i=0;i<7;i++){const a=-1.1+i*2.2/6; const j=noOl(box(0.07,0.55,0.05,WAT2,1.3*Math.sin(a),-0.55,BZ-1.3*BSZ*Math.cos(a)+0.08,toiletG)); j.rotation.y=a; j.renderOrder=6; JETS.push(j);}
+ for(let i=0;i<10;i++){const s=noOl(box(0.12,0.03,0.05,mat(0xffffff,{transparent:true,depthWrite:false}),0,-1.0,BZ,toiletG)); s.renderOrder=7; SWIRL.push(s);}}
+part('TOILET',toiletG,0,-2.0,0,0);
+// 1 flush valve: base + drain seat ring, overflow tube with fill-line mark, flapper hinge ears
+const fvG=new THREE.Group();
+{cylY(0.55,0.16,14,DKS,-0.2,0.23,TZ,fvG); const sr=new THREE.Mesh(new THREE.TorusGeometry(0.42,0.06,4,16),STEEL); sr.rotation.x=Math.PI/2; sr.position.set(-0.2,0.33,TZ); fvG.add(sr);
+ noOl(cylY(0.37,0.02,14,mat(0x070b18),-0.2,0.325,TZ,fvG));
+ cylY(0.13,2.05,10,DKS,0.5,1.33,-1.62,fvG); const lip=new THREE.Mesh(new THREE.TorusGeometry(0.13,0.04,4,10),STEEL); lip.rotation.x=Math.PI/2; lip.position.set(0.5,2.35,-1.62); fvG.add(lip);
+ cylY(0.14,0.08,10,YEL,0.5,2.05,-1.62,fvG);                                               // fill line mark
+ box(0.1,0.1,0.42,DKS,0.47,0.42,-1.42,fvG); box(0.1,0.12,0.7,STEEL,0.34,0.42,TZ,fvG);}
+part('FLUSH VALVE',fvG,0,1.7,-1.7,1.4);
+// 2 flapper: rubber disk + dome, hinge arm, chain eye; pivots on the hinge (FLAP.rotation.z<0 lifts it)
+const flG=new THREE.Group(); const FLAP=new THREE.Group(); FLAP.position.set(0.34,0.42,TZ); flG.add(FLAP);
+{cylY(0.47,0.1,14,RUB,-0.54,-0.04,0,FLAP); cylY(0.2,0.14,10,RUB2,-0.54,0.08,0,FLAP,0.3); box(0.42,0.07,0.36,RUB2,-0.12,0.0,0,FLAP);
+ const eye=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.025,4,8),STEEL); eye.position.set(-0.96,0.1,0); FLAP.add(eye);}
+part('FLAPPER',flG,0,0.4,-2.3,2.6);
+// 3 handle: chrome lever outside the tank, shaft through the wall, lift arm inside + the lift chain
+const hdG=new THREE.Group(); const HROT=new THREE.Group(); HROT.position.set(-1.3,2.65,-0.45); hdG.add(HROT); const LINKS=[]; const CHL=2.25;
+{cylZ(0.19,0.08,10,CHROME,0,0,0.04,HROT); cylZ(0.11,0.12,8,STEEL,0,0,0.12,HROT); box(0.75,0.15,0.12,CHROME,-0.36,-0.02,0.14,HROT); box(0.18,0.2,0.14,CHROME,-0.72,-0.03,0.14,HROT);
+ cylZ(0.05,0.9,6,STEEL,0,0,-0.42,HROT); box(0.88,0.08,0.08,STEEL,0.42,-0.02,-0.85,HROT); const he=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.02,4,8),STEEL); he.position.set(0.82,-0.06,-0.85); HROT.add(he);
+ for(let i=0;i<20;i++){const l=noOl(box(i%2?0.035:0.07,0.1,i%2?0.07:0.035,i%2?DKS:STEEL,0,0,0,hdG)); LINKS.push(l);}}
+part('HANDLE + CHAIN',hdG,0,1.4,-1.9,1.8);
+// 4 fill valve: tall valve tube, head with cap, refill tube into the overflow tube, supply pipe + shutoff below the tank
+const fillG=new THREE.Group(); let FILLW;
+{cylY(0.2,0.22,10,PLAS,1.2,0.26,TZ,fillG); cylY(0.1,2.05,8,PLAS,1.2,1.35,TZ,fillG);
+ cylY(0.27,0.34,12,PLAS,1.2,2.48,TZ,fillG); cylY(0.21,0.1,10,YEL,1.2,2.7,TZ,fillG); box(0.12,0.14,0.2,DKS,0.95,2.5,TZ,fillG);
+ const rt=noOl(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.95,2.5,TZ),new THREE.Vector3(0.78,2.72,-1.4),new THREE.Vector3(0.55,2.62,-1.58),new THREE.Vector3(0.5,2.3,-1.62)]),16,0.035,4),mat(0x2a2f45))); fillG.add(rt);
+ cylY(0.07,1.9,8,CHROME,1.2,-0.95,TZ,fillG); cylY(0.13,0.16,8,CHROME,1.2,-0.08,TZ,fillG);
+ box(0.24,0.3,0.24,CHROME,1.2,-1.45,TZ,fillG); cylZ(0.07,1.1,8,CHROME,1.2,-1.45,-1.85,fillG); const kn=cylZ(0.17,0.1,10,YEL,1.2,-1.45,-1.12,fillG); kn.scale.x=1.4;
+ FILLW=noOl(cylY(0.05,1,6,WAT2,1.47,2.35,TZ,fillG)); FILLW.geometry.translate(0,-0.5,0); FILLW.renderOrder=6;}
+part('FILL VALVE',fillG,0,0.9,2.1,1.4);
+// 5 float (the secret, orange): float cup that rides on the water and slides on the fill valve tube, with its rod + clip
+const fltG=new THREE.Group(); const FLT=new THREE.Group(); FLT.position.set(1.2,1.85,TZ); fltG.add(FLT);
+{cylY(0.33,0.5,12,ORG,0,0,0,FLT); const tr=new THREE.Mesh(new THREE.TorusGeometry(0.33,0.05,4,12),YEL); tr.rotation.x=Math.PI/2; tr.position.y=0.25; FLT.add(tr);
+ noOl(cylY(0.22,0.02,10,mat(0x8a3d14),0,0.26,0,FLT)); box(0.04,1.25,0.04,STEEL,0.32,0.75,0,FLT); box(0.12,0.1,0.12,YEL,0.32,1.32,0,FLT); box(0.1,0.08,0.08,STEEL,0.27,0.22,0,FLT);}
+part('FLOAT',fltG,0,1.4,2.6,2.4);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+// bowl outline: a slightly bigger back-faced copy of the lathe
+{const b=toiletG.children[0]; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:true}); olShell.push(m); const h=new THREE.Mesh(b.geometry,m); h.scale.set(1.025,1.0,1.025); h.position.y=-0.03; b.add(h);}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); ring.rotation.y=Math.PI/2; pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+const CAM={D0:24,D1:33,D2:15.5,F0:0.25,F1:0.9,F2:1.25};
+// OBJECT-SPECIFIC: toilet flush (handle -> chain lifts flapper -> tank drains into the bowl -> flapper drops shut -> float falls, fill valve refills until the float rises and shuts it)
+function cycle(t,p,d0,d1,shut){
+  const press = t<p?0 : t<p+0.3?(t-p)/0.3 : t<d0+0.3?1 : Math.max(0,1-(t-d0-0.3)/0.25);
+  const open = t<p+0.1?0 : t<d1?ease((t-p-0.1)/(d0-p-0.05)) : Math.max(0,1-(t-d1)/0.18);
+  let level=1; if(t>=d0&&t<d1) level=1-0.9*io((t-d0)/(d1-d0)); else if(t>=d1) level=t<shut?0.1+0.9*(1-Math.pow(1-(t-d1)/(shut-d1),1.4)):1;
+  const flow = t<d0-0.1||t>d1+0.3?0 : Math.min(cl((t-d0+0.1)/0.3), cl((d1+0.3-t)/0.6));
+  const siph = cl((t-(d1-1.2))/1.0)*(t<shut?1-cl((t-d1-0.5)/(shut-d1-0.5)):0);
+  return {press,open,level,flow,siph,filling:t>d1+0.05&&t<shut,shut:t>=shut};
+}
+function flushAt(t){
+  const F=TL.flush, [e0,e1]=TL.explode;
+  const idle={press:0,open:0,level:1,flow:0,siph:0,filling:false,shut:false};
+  if(t<e1){ const a=cycle(t,F.press[0],F.press[0]+0.5,F.press[0]+3.5,99); if(t<e0) return a; const r=ease((t-e0)/(e1-e0));
+    return {press:a.press*(1-r),open:a.open*(1-r),level:lerp(a.level,1,r),flow:a.flow*(1-r),siph:a.siph*(1-r),filling:false,shut:false}; }
+  if(t<F.press[1]) return idle;
+  return cycle(t,F.press[1],F.drain[0],F.drain[1],F.shut);
+}
+let swirlA=0, lastT=-1;
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,0.2,0.4,3.4],[-0.2,0.6,-1.3,0.9],[-0.2,0.45,-1.3,0.7],[-1.0,2.65,-0.9,0.7],[1.2,1.5,-1.3,0.9],[1.2,1.85,-1.3,0.6]];
+const _a=new THREE.Vector3(), _b=new THREE.Vector3();
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,0,k*0.12*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: handle turns the lift arm, flapper swings open on its hinge, water level / float / bowl swirl / jets follow the flush
+  const M=flushAt(t);
+  HROT.rotation.z=0.55*M.press; FLAP.rotation.z=-1.15*M.open;
+  const top=FLOOR+0.05+1.8*M.level; TANKW.scale.y=Math.max(0.02,top-FLOOR);
+  FLT.position.y=cl(top-0.14,0.58,1.86);
+  TRAPW.scale.y=Math.max(0.001,M.flow*1.1); TRAPW.visible=M.flow>0.01;
+  FILLW.visible=M.filling; FILLW.scale.y=Math.max(0.01,2.35-top);
+  JETS.forEach((j,i)=>{j.visible=M.flow>0.02; j.scale.y=0.2+0.8*M.flow*(0.75+0.25*Math.sin(t*25+i*2));});
+  const by=-1.0+0.1*M.flow-0.2*M.siph; const br=0.5+(by+1.25)/0.35*0.45; BOWLW.position.y=by; BOWLW.scale.set(br*0.98,1,br*BSZ*0.98);
+  const dt=lastT<0||t<lastT?0:Math.min(0.1,t-lastT); lastT=t; swirlA+=dt*(1.5+9*Math.max(M.flow,M.siph)); if(t<0.05) swirlA=0;
+  const sv=Math.max(M.flow,M.siph); SWIRL.forEach((s,i)=>{const r=br*(0.25+0.7*((i*0.37)%1)), a=swirlA*(1.4-r*0.5)+i*2.1; s.position.set(r*Math.cos(a),by+0.03,BZ+r*BSZ*Math.sin(a)); s.rotation.y=-a; s.visible=sv>0.05; s.material.opacity=sv*0.9;});
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const R=RC[snapIdx], s=R[3]*(1+snapAge*0.8); ring.scale.set(s,s,s); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+R[0]+0.3,pp.y-b.y+R[1],pp.z-b.z+R[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (ceramic shell)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.86; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.86);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.y=lerp(lerp(-0.55+0.12*Math.sin(t*0.6),-0.45,exCam), -0.3, inCut);
+  pen.rotation.x=0;
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.16,D); cam.lookAt(cx,focusY-shift,0);
+  // OBJECT-SPECIFIC: lift chain between the lift arm end and the flapper eye (hangs straight while the parts are apart)
+  pen.updateMatrixWorld(true);
+  HROT.localToWorld(_a.set(0.82,-0.08,-0.85)); hdG.worldToLocal(_a); FLAP.localToWorld(_b.set(-0.96,0.16,0)); hdG.worldToLocal(_b);
+  const d=_a.distanceTo(_b); const hang=d>CHL*1.02; if(hang) _b.set(_a.x,_a.y-CHL,_a.z);
+  const bow=hang?0:Math.sqrt(Math.max(0,CHL*CHL-d*d))*0.45;
+  LINKS.forEach((l,i)=>{const u=i/(LINKS.length-1), mx=(_a.x+_b.x)/2+bow; l.position.set((1-u)*(1-u)*_a.x+2*u*(1-u)*mx+u*u*_b.x, lerp(_a.y,_b.y,u), lerp(_a.z,_b.z,u));});
+  return {activePart,M,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(flush|toilet|apart|bowl|tank|water|clean|valve|drain|hole|tube|rubber|flapper|seals|secret|handle|chain|fill|float|rushes|motor|power|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const M=st.M; let lab,col;
+    if(M.open>0.05){lab='FLAPPER: OPEN'; col='#FF8A3D';} else if(M.filling){lab='FILL VALVE: ON'; col='#FFD23F';} else if(M.shut){lab='FILL VALVE: OFF'; col='#3DF58A';} else {lab='TANK: FULL'; col='#3DF58A';}
+    txt(lab,W/2,1395,34,col); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[hdG,...LINKS[13].position.toArray(),'LIFT CHAIN',0],[FLAP,-0.54,0.05,0,'FLAPPER',0],[fillG,1.2,2.5,TZ,'FILL VALVE',1],[FLT,0.3,0,0,'FLOAT',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops for the mechanism (CLUNK! handle, WHOOSH! flush, PLOP! flapper, HSSS fill, CLICK! valve off); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks, F=TL.flush; const P=[[C[0],'CLUNK!',hdG,-2.2,3.3,-0.3,'#FFD23F'],[TL.whoosh[0],'WHOOSH!',toiletG,0.6,-0.3,1.8,'#7FE3FF'],
+    [C[2],'CLUNK!',hdG,-2.2,3.3,-0.3,'#FFD23F'],[TL.whoosh[1],'WHOOSH!',toiletG,0.4,-0.6,1.6,'#7FE3FF'],[TL.plop[0],'PLOP!',flG,-0.9,1.0,-1.0,'#FF8A3D'],
+    [TL.plop[0]+1.8,'HSSS...',fillG,1.9,3.0,TZ,'#FFD23F'],[TL.plop[0]+4.2,'HSSS...',fillG,1.9,3.0,TZ,'#FFD23F'],[F.shut,'CLICK!',fillG,1.6,3.1,TZ,'#3DF58A']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+0.4,RC[i][1]-b.y+RC[i][3]*0.5+0.3,RC[i][2]-b.z+RC[i][3]*0.5,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>

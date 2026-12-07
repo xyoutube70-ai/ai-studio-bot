@@ -32,5 +32,17 @@ for r in tl.get('ratchet',[]): click(r,0.22,3400)
 # whoosh at explode
 s=int(tl['explode'][0]*SR); L=int(0.9*SR); tt=np.arange(L)/SR
 sfx[s:s+L]+=np.random.randn(L)*np.sin(np.pi*tt/0.9)*0.08
+# optional water sounds (toilet flush etc.): whoosh = rushing water, plop = drop, hiss = refill ranges
+rng=np.random.default_rng(7)
+def lp(x,k): return np.convolve(x,np.ones(k)/k,'same')
+for w in tl.get('whoosh',[]):
+    s=int(w*SR); L=int(2.6*SR); tt=np.arange(L)/SR; e=np.minimum(1,tt/0.15)*np.exp(-np.maximum(0,tt-0.6)*1.6)
+    seg=lp(rng.standard_normal(L),6)*e*0.22; seg+=np.sin(2*np.pi*(90+40*np.sin(tt*9))*tt)*e*0.05; sfx[s:s+L]+=seg[:max(0,min(L,N-s))]
+for p in tl.get('plop',[]):
+    s=int(p*SR); L=int(0.25*SR); tt=np.arange(L)/SR; f=300+900*np.exp(-tt*25)
+    sfx[s:s+L]+=(np.sin(2*np.pi*np.cumsum(f)/SR)*np.exp(-tt*18)*0.35)[:max(0,min(L,N-s))]
+for a,b in tl.get('hiss',[]):
+    s=int(a*SR); L=int((b-a)*SR); tt=np.arange(L)/SR; e=np.minimum(1,tt/0.4)*np.minimum(1,(L/SR-tt)/0.3)
+    hp=rng.standard_normal(L); hp=hp-lp(hp,3); sfx[s:s+L]+=(hp*e*0.035)[:max(0,min(L,N-s))]
 mix=voice*1.0+bed+sfx; mix/=max(1,np.abs(mix).max()/0.95)
 sf.write('mix.wav',mix[:int(tl['T']*SR)],SR)
