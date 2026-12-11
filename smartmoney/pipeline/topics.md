@@ -4,8 +4,13 @@ Already on the channel before this list (never repeat): claw machines, gas pump 
 hotel keycards & locks, traffic light cabinets, drive-thru headsets, escalator steps, ice vending shacks, supermarket barcode scanners,
 airplane toilets, highway toll readers, laundromat washers, vending machine markups, touchless car washes, checked bag systems, ATMs, Coinstar.
 
+ALSO ALREADY ON THE CHANNEL (2026-12-08..11, never repeat, not even with a new angle): gas pumps (made 7 times already!), toll gantries / E-ZPass (6 times), car washes (3), corner-store / bodega ATMs (3), Coinstar (2), self-checkout (2), laundromat washer running cost, vending machine fake-coin detection, airport baggage maze, EV fast chargers.
+
+RULE: before picking, compare the topic with the titles of the channel's last 50 uploads. If the same machine or business is already there, skip it and take the next one. Always mark the topic DONE here right after uploading and push it, so the next run sees it.
+
 - DONE 2026-12-06 onQjbVEBq0w: Gas station air machine ($2 air)
 - DONE 2026-12-07 l5ZcrnYXgnc: Self-checkout kiosk
+- DONE 2026-12-11 PKQIffWpWPU: EV fast charger
 - Movie theater popcorn (machine + margin)
 - Soda fountain machine
 - Starbucks-style espresso machine
@@ -16,6 +21,15 @@ airplane toilets, highway toll readers, laundromat washers, vending machine mark
 - Slushie / frozen drink machine
 - Shopping cart (and coin-lock carts)
 - Pinball machine
-- EV fast charger
 - Shared e-scooter
 - Lottery ticket terminal
+- Hotel minibar (sensors + markup)
+- Airport security scanner
+- Toll-free 1-800 number / call center
+- Theme park ride photo booth
+- Gym membership business
+- Movie theater projector
+- Hospital vending / parking
+- Cruise ship drinks package
+- Airline seat selection fee
+- Pawn shop gold buying
