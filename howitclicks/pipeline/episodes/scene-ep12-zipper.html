@@ -1,0 +1,260 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Zipper, running along y. Two denim tapes, each with 18 metal teeth (right row offset half a step). The orange slider
+// rides on the teeth: below it the rows are hooked together, above it they spread apart in a V. Inside the slider a
+// yellow Y-wedge splits the rows; the yellow pull tab hangs on the slider's bridge.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const NT=18, Y0=-3.4, STEP=0.4, TOP=3.3, BOT=-3.15, TW=1.25;
+function shapeGeo(pts,depth){const s=new THREE.Shape(); s.moveTo(pts[0][0],pts[0][1]); pts.slice(1).forEach(p=>s.lineTo(p[0],p[1])); const gg=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}); gg.translate(0,0,-depth/2); return gg;}
+// one row = group of tooth units (tooth + tape piece), sd=-1 left, +1 right
+const ROWS=[[],[]];
+function buildRow(sd){
+  const G=new THREE.Group(); const tape=mat(sd<0?0x3a6fb0:0x3566a6), tape2=mat(0x24497a), st=mat(0xd9e1ec), st2=mat(0xaab6c6), thr=mat(0xffd23f);
+  for(let i=0;i<NT;i++){
+    const y=Y0+i*STEP+(sd>0?STEP/2:0); const U=new THREE.Group(); U.position.set(sd*0.12,y,0); G.add(U);
+    // tape piece (taller at the ends so the tape runs past the teeth)
+    let h=STEP, cy=0; if(i===0){h=STEP+0.45; cy=-0.225;} if(i===NT-1){h=STEP+0.5; cy=0.25;}
+    box(TW,h+0.01,0.06,tape,sd*(TW/2+0.05),cy,0,U);
+    noOl(box(0.05,h+0.01,0.07,tape2,sd*(TW*0.62),cy,0,U));            // woven stripe
+    noOl(box(0.04,0.1,0.075,thr,sd*(TW*0.88),cy,0,U));                // stitch dash
+    box(0.1,h+0.01,0.12,tape2,sd*0.06,cy,0,U);                         // corded edge
+    // tooth: body gripping the cord, scoop head, hook nub on top
+    box(0.5,0.2,0.2,st,-sd*0.02,0,0,U);
+    box(0.16,0.2,0.26,st2,-sd*0.2,0,0,U);
+    noOl(box(0.12,0.06,0.1,st2,-sd*0.2,0.12,0.06,U));
+    ROWS[sd<0?0:1].push(U);
+  }
+  return G;
+}
+const leftG=buildRow(-1); part('LEFT TAPE',leftG,0,0,-1.9,0);
+const rightG=buildRow(1); part('RIGHT TAPE',rightG,0,0,1.9,0);
+// 2 bottom stop: metal clamp across both tapes
+const botG=new THREE.Group();
+{const st=mat(0xc9d3df), st2=mat(0x8f9aab); box(0.95,0.22,0.24,st,0,-3.78,0,botG); box(0.7,0.08,0.28,st2,0,-3.78,0,botG);}
+part('BOTTOM STOP',botG,0,-0.7,0,0.6);
+// 3 slider (orange): back plate, see-through front plate, lips, yellow Y-wedge inside, bridge for the tab
+const slG=new THREE.Group(); let WEDGE, FRONT;
+{const og=mat(0xff8a3d), ogT=tm(0xff8a3d), og2=mat(0xd96a24), yl=mat(0xffd23f);
+ const tr=[[-0.47,-0.5],[0.47,-0.5],[0.8,0.5],[-0.8,0.5]];
+ const bk=new THREE.Mesh(shapeGeo(tr,0.08),og); bk.position.z=-0.2; slG.add(bk);
+ FRONT=new THREE.Mesh(shapeGeo(tr,0.08),ogT); FRONT.position.z=0.2; slG.add(FRONT);
+ [-1,1].forEach(sx=>{[-1,1].forEach(sz=>{const l=box(0.08,1.06,0.1,sz>0?tm(0xd96a24):og2,0,0,sz*0.13,slG); l.position.x=sx*0.635; l.rotation.z=-sx*0.32;});});
+ WEDGE=new THREE.Mesh(shapeGeo([[-0.13,0.5],[0.13,0.5],[0,-0.08]],0.3),yl); slG.add(WEDGE);
+ box(0.34,0.14,0.18,tm(0xd96a24),0,0.32,0.3,slG); box(0.34,0.14,0.18,tm(0xd96a24),0,-0.2,0.3,slG); box(0.34,0.62,0.07,tm(0xff8a3d),0,0.06,0.4,slG);}
+part('SLIDER',slG,0,0.9,0,2.2);
+// 4 pull tab (yellow), hinged on the slider bridge
+const tabG=new THREE.Group(); const TAB=new THREE.Group(); tabG.add(TAB); TAB.position.set(0,0.06,0.48);
+{const yl=mat(0xffd23f), yl2=mat(0xd9a92e), dk=mat(0x070b18);
+ box(0.2,0.3,0.1,yl2,0,-0.1,0,TAB); box(0.46,1.05,0.08,yl,0,-0.72,0,TAB);
+ const end=new THREE.Mesh(new THREE.CylinderGeometry(0.23,0.23,0.08,10),yl); end.rotation.x=Math.PI/2; end.position.y=-1.25; TAB.add(end);
+ noOl(box(0.16,0.28,0.09,dk,0,-1.1,0,TAB));
+ for(let i=0;i<3;i++) noOl(box(0.34,0.04,0.09,yl2,0,-0.45-i*0.14,0,TAB));}
+part('PULL TAB',tabG,0,3.2,0,2.4);
+// 5 top stops: two small brackets at the top of each tape
+const topG=new THREE.Group();
+{const st=mat(0xc9d3df); [-1,1].forEach(sx=>{box(0.36,0.2,0.24,st,sx*0.2,3.95+(sx>0?0.1:0),0,topG);});}
+part('TOP STOPS',topG,0,1.3,0,0.6);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+const CAM={D0:31,D1:33,D2:30,F0:0.15,F1:0.3,F2:0.15};
+// OBJECT-SPECIFIC: slider height sy over time (zips from the timeline), teeth spread follows the slider
+const zio=x=>{x=cl(x);return x<0.5?2*x*x:1-Math.pow(-2*x+2,2)/2;};
+function zipAt(t){
+  let sy=TOP, dir=0; const [e0,e1]=TL.explode;
+  const Z=TL.zip; const run=(z)=>{const [a,b,f,to]=z; if(t>=a){sy=lerp(f,to,zio((t-a)/(b-a))); if(t<b) dir=Math.sign(to-f);}};
+  run(Z[0]); run(Z[1]);
+  if(t>=e0) sy=lerp(TOP,BOT,ease((t-e0)/(e1-e0)));
+  for(let i=2;i<Z.length;i++) run(Z[i]);
+  return {sy,dir};
+}
+function spread(u){ if(u<-0.3) return 0; if(u<0.5){const x=(u+0.3)/0.8; return 0.3*x*x*(3-2*x);} return Math.min(0.95,0.3+(u-0.5)*0.26); }
+function setTeeth(sy){ ROWS.forEach((row,ri)=>{const sd=ri?1:-1; row.forEach(U=>{const y=U.position.y, s=spread(y-sy), s2=spread(y+0.2-sy), s1=spread(y-0.2-sy);
+  U.position.x=sd*(0.12+s); U.rotation.z=-sd*Math.atan((s2-s1)/0.4)*0.9;});}); }
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[-0.7,0,0,1.5],[0.7,0,0,1.5],[0,-3.78,0,0.6],[0,0,0.2,0.9],[0,-0.7,0.5,0.7],[0,4.0,0,0.6]];
+let tabUp=0;
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.3*Math.sin(t*0.9+i*1.7),k*0.1*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: slider + tab ride at sy, teeth hook together below the slider and spread above it, tab flips toward the pull
+  const Zs=zipAt(t); const sy=Zs.sy; slG.position.y+=sy; tabG.position.y+=sy; setTeeth(sy);
+  // tab: points up while pulling up, hangs down while pulling down / at rest
+  let tu=0; TL.zip.forEach(([a,b,f,to])=>{ if(t>=a-0.15&&t<b+0.6){ const w=cl((t-a+0.15)/0.2)*cl((b+0.6-t)/0.35); if(to>f) tu=Math.max(tu,w);} });
+  TAB.rotation.x=lerp(-0.3,-2.8,ease(tu));
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const R=RC[snapIdx], s=R[3]*(1+snapAge*0.8); ring.scale.set(s,s,s); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+R[0],pp.y-b.y+R[1],pp.z-b.z+R[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (slider front plate, front lips, bridge)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.82; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.85);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera: during the cutaway, zoom toward the slider and follow it
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(0.12,0.05,inCut), lerp(lerp(-0.32+0.12*Math.sin(t*0.6),-0.2,exCam),-0.22,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,Z:Zs,cut};
+}
+
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(zipper|teeth|tooth|pull|apart|tape|metal|stop|secret|slider|tab|wedge|squeez|hook|pries|rows|y-shaped|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const Z=st.Z; let lab,col;
+    if(Z.dir>0){lab='TEETH: LOCKING'; col='#3DF58A';} else if(Z.dir<0){lab='TEETH: SPLITTING'; col='#FF6B6B';} else if(Z.sy>3){lab='ZIPPER: CLOSED'; col='#3DF58A';} else {lab='ZIPPER: OPEN'; col='#FFD23F';}
+    txt(lab,W/2,1395,34,col); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[slG,0.6,0.25,0.2,'SLIDER',1],[WEDGE,0,0.3,0.15,'Y-WEDGE',0],[slG,-0.12,-0.95,0.1,'HOOKED TEETH',0],[TAB,0,-1.15,0,'PULL TAB',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (CLICK! button, FWOOMP! canopy pops open, CLICK! catch locks); keep the CLICK! on snaps
+function pops(t){
+  const P=[]; TL.zip.forEach(([a,b,f,to],i)=>{ if(i===0||i===1||i>=2) P.push([a+0.15,to>f?'ZZZIP!':'ZWIP!',slG,to>f?1.6:-1.6,to>f?0.6:0.2,0,to>f?'#3DF58A':'#FF8A3D']); });
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]+0.4,RC[i][1]-b.y+RC[i][3]*0.6+0.3,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
