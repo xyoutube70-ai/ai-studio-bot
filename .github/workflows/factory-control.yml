@@ -1,0 +1,28 @@
+name: Zavod Telegram boshqaruvi
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # har 10 daqiqada @HowItClicksbot'ga yozilgan buyruqlarni tekshiradi
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: factory-control
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    if: vars.FACTORY_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: factory
+      - run: python3 factory/control.py
+        env:
+          TG_HOWITCLICKS_TOKEN: ${{ secrets.TG_HOWITCLICKS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

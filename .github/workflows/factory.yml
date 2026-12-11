@@ -1,0 +1,87 @@
+name: Video zavod
+run-name: "Zavod: ${{ inputs.job || github.event.schedule }}"
+
+on:
+  schedule:                       # UTC (Samarqand = UTC+5)
+    - cron: "17 4,13 * * *"       # How It Clicks  YouTube+IG+Telegram  (09:17, 18:17)
+    - cron: "47 7,11,16 * * *"    # How It Clicks  faqat Instagram Reels (12:47, 16:47, 21:47)
+    - cron: "44 5,15 * * *"       # Smart Money Minute (10:44, 20:44)
+    - cron: "36 6,12 * * *"       # Big Unc Michael (11:36, 17:36)
+    - cron: "59 * * * *"          # izohlarga javob, har soat
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "howitclicks | ig_extra | smartmoney | bigunc | comments"
+        required: true
+        default: howitclicks
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    # Scheduled runs only start once the repo variable FACTORY_ENABLED is "true"; manual runs always work.
+    if: github.event_name == 'workflow_dispatch' || vars.FACTORY_ENABLED == 'true'
+    concurrency:
+      group: factory-${{ inputs.job || github.event.schedule }}
+      cancel-in-progress: false
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      FREE_BASE_URL: ${{ secrets.FREE_BASE_URL }}
+      FREE_API_KEY: ${{ secrets.FREE_API_KEY }}
+      FREE_MODEL: ${{ vars.FREE_MODEL }}
+      CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL || 'claude-sonnet-5-5' }}
+      ZAPIER_MCP_URL: ${{ secrets.ZAPIER_MCP_URL }}
+      ZAPIER_MCP_TOKEN: ${{ secrets.ZAPIER_MCP_TOKEN }}
+      TG_HOWITCLICKS_TOKEN: ${{ secrets.TG_HOWITCLICKS_TOKEN }}
+      TG_AISTUDIO_TOKEN: ${{ secrets.TG_AISTUDIO_TOKEN }}
+    steps:
+      - name: Qaysi ish
+        id: pick
+        run: |
+          case "${{ inputs.job || github.event.schedule }}" in
+            "17 4,13 * * *") J=howitclicks ;;
+            "47 7,11,16 * * *") J=ig_extra ;;
+            "44 5,15 * * *") J=smartmoney ;;
+            "36 6,12 * * *") J=bigunc ;;
+            "59 * * * *") J=comments ;;
+            *) J="${{ inputs.job }}" ;;
+          esac
+          echo "job=$J" >> "$GITHUB_OUTPUT"
+          echo "Ish: $J"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          lfs: false
+      - name: Git
+        run: |
+          git config user.name "AI Studio Factory"
+          git config user.email "factory@users.noreply.github.com"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Asboblar
+        run: |
+          npm i -g @anthropic-ai/claude-code
+          if [ "${{ steps.pick.outputs.job }}" != "comments" ]; then
+            sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg fonts-noto-color-emoji
+            pip install --quiet kokoro-onnx soundfile scipy playwright numpy
+          fi
+      - name: Zapier ulash
+        run: |
+          if [ -z "$ZAPIER_MCP_URL" ]; then echo "::error::ZAPIER_MCP_URL secret yo'q"; exit 1; fi
+          if [ -n "$ZAPIER_MCP_TOKEN" ]; then
+            claude mcp add --transport http zapier "$ZAPIER_MCP_URL" --header "Authorization: Bearer $ZAPIER_MCP_TOKEN"
+          else
+            claude mcp add --transport http zapier "$ZAPIER_MCP_URL"
+          fi
+          claude mcp list
+      - name: Ish (Claude Code)
+        env:
+          MAX_BUDGET: ${{ steps.pick.outputs.job == 'comments' && '0.5' || vars.VIDEO_BUDGET_USD || '3' }}
+        run: |
+          M="$CLAUDE_MODEL"
+          [ "${{ steps.pick.outputs.job }}" = "comments" ] && M="${{ vars.COMMENTS_MODEL || 'claude-haiku-5-5' }}"
+          bash factory/run_agent.sh "factory/prompts/${{ steps.pick.outputs.job }}.md" "$M"
