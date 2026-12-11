@@ -11,7 +11,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-06 IQ_ZeSLmqCw: Wind-up toy (IG https://www.instagram.com/reel/Dgnf-dlqlPo/)
 - DONE 2026-12-07 RcvItsFG9nw: Toilet flush (fill valve + flapper) (IG https://www.instagram.com/reel/DgoknetzPIg/)
 - DONE 2026-12-11 f9dF-matpVU: Retractable tape measure (IG https://www.instagram.com/reel/DgzZ2YCh12w/)
-- Automatic umbrella
+- DONE 2026-12-11 -jtQ_ndbbII: Automatic umbrella (IG https://www.instagram.com/reel/Dgz8GKUBCaS/)
 - Zipper
 - Ratchet wrench
 - Can opener
