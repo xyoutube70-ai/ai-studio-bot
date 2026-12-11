@@ -1,0 +1,295 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Automatic stick umbrella, shaft along y. Top notch at TOPY, 8 ribs hinge there; the runner slides on the shaft and
+// pushes the ribs out through short stretchers. Inside the hollow shaft: the orange spring (the secret) pushes the runner
+// up; a catch tab holds the runner down until the handle button pulls it in (thin rod inside the shaft).
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylY=(r,len,n,m,x=0,y=0,z=0,par,r2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r2??r,r,len,n),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const TOPY=3.6, LR=3.4, NR=8, DS=1.5, SL=1.6, SH=0.18, SBOT=-1.0, CATY=0.86, TILT=-0.12;
+const A0=0.09, A1=1.42;           // rib angle from straight down: closed / open
+const UP=new THREE.Vector3(0,1,0), _q=new THREE.Quaternion(), _d=new THREE.Vector3();
+function seg(o,ax,ay,az,bx,by,bz){_d.set(bx-ax,by-ay,bz-az); const L=_d.length(); o.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2); o.quaternion.setFromUnitVectors(UP,_d.normalize()); o.scale.set(1,Math.max(L,1e-3),1);}
+// rib geometry for openness o (0 closed .. 1 open): angle, droop of the outer half
+const ribA=o=>A0+(A1-A0)*o;
+function ribPt(i,u,o,v=new THREE.Vector3()){const th=i/NR*Math.PI*2+Math.PI/NR, a=ribA(o), l=u*LR, lb=0.55*LR, dr=0.5*o;
+  let r,y; if(l<=lb){r=l*Math.sin(a); y=TOPY-l*Math.cos(a);} else {r=lb*Math.sin(a)+(l-lb)*Math.sin(a-dr); y=TOPY-lb*Math.cos(a)-(l-lb)*Math.cos(a-dr);}
+  return v.set(r*Math.cos(th),y,r*Math.sin(th));}
+function runnerY(o){const a=ribA(o), px=DS*Math.sin(a)-0.26, py=TOPY-DS*Math.cos(a); return py-Math.sqrt(Math.max(0.01,SL*SL-px*px));}
+// 0 handle: dark wood J-hook, chrome collar, red push button
+const handleG=new THREE.Group(); let BTN;
+{const wd=tm(0x5a3322), wd2=tm(0x6f4029), ch=tm(0xdfe6f0), rd=mat(0xd2404f), rd2=mat(0xa93042);
+ cylY(0.3,1.2,10,wd,0,-3.2,0,handleG,0.27); cylY(0.24,0.18,10,ch,0,-2.55,0,handleG);
+ const hk=new THREE.Mesh(new THREE.TorusGeometry(0.58,0.27,8,14,Math.PI),wd2); hk.rotation.z=Math.PI; hk.position.set(0.58,-3.8,0); handleG.add(hk);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(0.27,8,6),wd2); cap.position.set(1.16,-3.8,0); handleG.add(cap);
+ for(let i=0;i<3;i++) noOl(cylY(0.305,0.04,10,mat(0x3b2016),0,-3.45-i*0.18,0,handleG));
+ BTN=new THREE.Group(); BTN.position.set(0.29,-2.95,0.0); handleG.add(BTN);
+ box(0.16,0.34,0.3,rd,0.04,0,0,BTN); box(0.04,0.22,0.22,rd2,0.13,0,0,BTN);}
+part('HANDLE + BUTTON',handleG,0,-0.1,1.9,0.4);
+// 1 hollow steel shaft (see-through in the cutaway), spring stop plug, tip ferrule, top notch, release rod
+const shaftG=new THREE.Group(); let ROD;
+{const st=tm(0xc7d0e0), st2=mat(0xeef3fa), dk=mat(0x1b2547), yl=mat(0xffd23f);
+ cylY(SH,TOPY+0.2-(-2.6),10,st,0,(TOPY+0.2-2.6)/2,0,shaftG);
+ cylY(0.15,0.16,8,dk,0,SBOT-0.08,0,shaftG);                          // spring stop inside the shaft
+ cylY(0.34,0.3,10,dk,0,TOPY+0.05,0,shaftG);                           // top notch (ribs hinge here)
+ cylY(0.16,0.75,6,st2,0,TOPY+0.55,0,shaftG,0.04);                      // tip ferrule
+ ROD=noOl(cylY(0.035,CATY-(-2.95),4,yl,0.09,(CATY-2.95)/2,0,shaftG));}   // release rod from button to catch
+part('SHAFT',shaftG,0,0,0,0);
+// 2 canopy + ribs: 8 black steel ribs (inner + drooping outer half), red/cream panels rebuilt every frame, hem line, rib tips
+const canG=new THREE.Group(); const RIBS=[];
+const CANM=tm(0xffffff,{vertexColors:true,side:THREE.DoubleSide});
+const KU=7, KV=4, CV=(KU*KV)*6; const canPos=new Float32Array(NR*CV*3), canCol=new Float32Array(NR*CV*3);
+const canGeo=new THREE.BufferGeometry(); canGeo.setAttribute('position',new THREE.BufferAttribute(canPos,3)); canGeo.setAttribute('color',new THREE.BufferAttribute(canCol,3));
+const CANOPY=noOl(new THREE.Mesh(canGeo,CANM)); canG.add(CANOPY);
+const hemPos=new Float32Array((NR*KV+1)*3); const hemGeo=new THREE.BufferGeometry(); hemGeo.setAttribute('position',new THREE.BufferAttribute(hemPos,3));
+const HEMM=new THREE.LineBasicMaterial({color:0x070b18,transparent:true}); const HEM=noOl(new THREE.Line(hemGeo,HEMM)); canG.add(HEM);
+{const rb=mat(0x1b2547), tp=mat(0xeef3fa);
+ for(let i=0;i<NR;i++){const a=cylY(0.045,1,4,rb,0,0,0,canG), b=cylY(0.045,1,4,rb,0,0,0,canG), c=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,4),tp); canG.add(c); RIBS.push([a,b,c]);}}
+const _p=new THREE.Vector3(), _p2=new THREE.Vector3(), _p3=new THREE.Vector3(), _p4=new THREE.Vector3();
+const C_RED=new THREE.Color(0xd2404f), C_CRM=new THREE.Color(0xf3ead8);
+function buildCanopy(o){
+  const bul=0.3*(1-o)+0.04;
+  let k=0, h=0;
+  const P=(i,u,v,out)=>{const i2=(i+1)%NR; ribPt(i,u,o,_p3); ribPt(i2,u,o,_p4); out.lerpVectors(_p3,_p4,v);
+    const th=(i+0.5)/NR*Math.PI*2+Math.PI/NR, s=Math.sin(Math.PI*v)*u*bul; out.x+=Math.cos(th)*s; out.z+=Math.sin(th)*s; out.y-=Math.sin(Math.PI*v)*u*0.12*o; return out;};
+  for(let i=0;i<NR;i++){const c=i%2?C_CRM:C_RED;
+    for(let a=0;a<KU;a++) for(let b=0;b<KV;b++){
+      const q=[[a,b],[a+1,b],[a+1,b+1],[a,b],[a+1,b+1],[a,b+1]];
+      q.forEach(([uu,vv])=>{P(i,uu/KU,vv/KV,_p); canPos[k*3]=_p.x; canPos[k*3+1]=_p.y; canPos[k*3+2]=_p.z; canCol[k*3]=c.r; canCol[k*3+1]=c.g; canCol[k*3+2]=c.b; k++;});}
+    for(let b=0;b<KV;b++){P(i,1,b/KV,_p); hemPos[h*3]=_p.x; hemPos[h*3+1]=_p.y; hemPos[h*3+2]=_p.z; h++;}}
+  P(0,1,0,_p); hemPos[h*3]=_p.x; hemPos[h*3+1]=_p.y; hemPos[h*3+2]=_p.z;
+  canGeo.attributes.position.needsUpdate=true; canGeo.attributes.color.needsUpdate=true; hemGeo.attributes.position.needsUpdate=true; canGeo.computeVertexNormals();
+  RIBS.forEach(([a,b,c],i)=>{ribPt(i,0,o,_p); ribPt(i,0.55,o,_p2); seg(a,_p.x,_p.y,_p.z,_p2.x,_p2.y,_p2.z); ribPt(i,1,o,_p); seg(b,_p2.x,_p2.y,_p2.z,_p.x,_p.y,_p.z); c.position.copy(_p);});
+}
+buildCanopy(0);
+part('CANOPY + RIBS',canG,0,0.9,-2.3,0.2);
+// 3 spring (the secret, orange): coil inside the shaft from the stop plug up to the runner pin, rebuilt as it stretches
+const sprG=new THREE.Group(); const SPR_M=mat(0xff8a3d), SPR_K=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide}); let sprMesh=null, sprInk=null;
+class Helix extends THREE.Curve{constructor(len,n){super(); this.len=len; this.n=n;} getPoint(u,o=new THREE.Vector3()){const a=u*Math.PI*2*this.n; return o.set(0.125*Math.cos(a),u*this.len,0.125*Math.sin(a));}}
+function buildSpring(len){[sprMesh,sprInk].forEach(o=>{if(o){sprG.remove(o); o.geometry.dispose();}});
+  const c=new Helix(len,11); sprInk=noOl(new THREE.Mesh(new THREE.TubeGeometry(c,260,0.075,4),SPR_K)); sprMesh=noOl(new THREE.Mesh(new THREE.TubeGeometry(c,260,0.05,4),SPR_M)); sprG.add(sprInk); sprG.add(sprMesh);}
+sprG.position.y=SBOT; buildSpring(runnerY(0)-SBOT);
+part('SPRING',sprG,0,-1.3,-2.3,0.3);
+// 4 runner: yellow sliding collar with a pin through the shaft slot + 8 stretchers out to the ribs
+const runG=new THREE.Group(); const STR=[];
+{const yl=mat(0xffd23f), yl2=mat(0xd9a92e), st=mat(0xdfe6f0), rb=mat(0x1b2547);
+ cylY(0.3,0.46,10,yl,0,0,0,runG); cylY(0.34,0.08,10,yl2,0,0.2,0,runG); cylY(0.34,0.08,10,yl2,0,-0.2,0,runG);
+ box(0.62,0.07,0.07,st,0,-0.02,0,runG);
+ for(let i=0;i<NR;i++) STR.push(cylY(0.035,1,4,rb,0,0,0,runG));}
+function setStretchers(o,ry){STR.forEach((s,i)=>{const th=i/NR*Math.PI*2+Math.PI/NR; ribPt(i,DS/LR,o,_p); seg(s,0.3*Math.cos(th),0.18,0.3*Math.sin(th),_p.x,_p.y-ry,_p.z);});}
+part('RUNNER',runG,0,1.6,2.1,0.3);
+// 5 catch: spring-loaded tab that pokes out of the shaft just above the runner and holds it down
+const catG=new THREE.Group(); catG.position.set(0,CATY,0); const CATCH=new THREE.Group(); catG.add(CATCH);
+{const og=mat(0xff8a3d), st=mat(0xdfe6f0);
+ box(0.34,0.12,0.18,og,0.25,0,0,CATCH); box(0.1,0.24,0.16,st,0.1,0.06,0,CATCH);
+ const ramp=box(0.12,0.12,0.18,og,0.36,0.08,0,CATCH); ramp.rotation.z=0.6;}
+part('CATCH',catG,0,-0.9,1.6,0.5);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+const CAM={D0:29,D1:31,D2:28,F0:-0.1,F1:0.2,F2:0.2};
+// OBJECT-SPECIFIC: umbrella state (button press -> catch pulls in -> spring shoves the runner up -> ribs swing open;
+// pull the runner down -> spring squeezes -> catch clicks back)
+function umbAt(t){
+  let o=0, mode='locked', btn=0, cat=0;
+  const pop=(t0)=>back((t-t0)/0.45);
+  if(t<TL.explode[0]){
+    if(t>=TL.openA) o=pop(TL.openA);
+    if(t>=TL.closeA[0]) o=1-io((t-TL.closeA[0])/(TL.closeA[1]-TL.closeA[0]));
+    btn=cl((t-TL.pressA)/0.08)*(1-cl((t-TL.pressA-0.35)/0.1));
+  } else if(t>=TL.pressB-0.1 && t<TL.openC-0.2){
+    btn=cl((t-TL.pressB)/0.1)*(1-cl((t-TL.openB-0.5)/0.15));
+    if(t>=TL.openB) o=pop(TL.openB);
+    if(t>=TL.closeB[0]) o=1-io((t-TL.closeB[0])/(TL.closeB[1]-TL.closeB[0]));
+    if(t<TL.openB) mode=btn>0.5?'release':'locked'; else if(t<TL.openB+0.5) mode='push'; else if(t<TL.closeB[0]) mode='open'; else if(t<TL.closeB[1]) mode='squeeze'; else mode='locked';
+  } else if(t>=TL.openC){ o=pop(TL.openC); mode='open'; }
+  // catch pulled in by the button; it also slides in when the runner rides over its ramp near the end of closing
+  cat=Math.max(btn, o>0.02&&o<0.12?1-Math.abs(o-0.07)/0.05:0);
+  return {o,mode,btn,cat:cl(cat)};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0.3,-3.0,0.3,0.9],[0,1.0,0.2,0.7],[0,2.2,0.3,1.4],[0,-0.3,0.2,0.55],[0,0.5,0.35,0.55],[0.25,0.86,0.2,0.4]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.35*Math.sin(t*0.9+i*1.7),k*0.12*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: canopy + ribs open, runner slides, stretchers follow, spring stretches, catch slides in, button presses
+  const M=umbAt(t); const o=Math.max(0,M.o); const ry=runnerY(Math.min(1.08,o));
+  buildCanopy(Math.min(1.08,o)); runG.position.y+=ry; setStretchers(Math.min(1.08,o),ry);
+  buildSpring(Math.max(0.3,ry-0.03-SBOT)); CATCH.position.x=-0.24*M.cat; BTN.position.x=0.29-0.1*M.btn;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const R=RC[snapIdx], s=R[3]*(1+snapAge*0.8); ring.scale.set(s,s,s); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+R[0],pp.y-b.y+R[1],pp.z-b.z+R[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (canopy, shaft tube, handle)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.86; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.86); HEMM.opacity=1-cut*0.75;
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  const hit=[TL.openA,TL.openB,TL.openC].reduce((h,x)=>t>=x&&t-x<h?t-x:h,99); const shake=hit<0.25?0.05*Math.sin(hit*90)*(1-hit/0.25):0;
+  pen.rotation.set(lerp(0.22,-0.28,inCut), lerp(lerp(-0.35+0.1*Math.sin(t*0.6),-0.45,exCam), -0.25, inCut), TILT*(1-exCam)*(1-inCut)+shake);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,M,cut};
+}
+
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(umbrella|pop|button|handle|shaft|hollow|canopy|ribs|apart|secret|spring|runner|catch|open|close|squeez|shoves|shelter|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const M=st.M; let lab,col;
+    if(M.mode==='release'){lab='CATCH: RELEASED'; col='#FFD23F';} else if(M.mode==='push'){lab='SPRING: PUSHING'; col='#FF8A3D';} else if(M.mode==='open'){lab='CANOPY: OPEN'; col='#3DF58A';} else if(M.mode==='squeeze'){lab='SPRING: SQUEEZING'; col='#7FE3FF';} else {lab='CATCH: LOCKED'; col='#FFD23F';}
+    txt(lab,W/2,1395,34,col); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[sprG,0.12,0.5,0,'SPRING',0],[runG,-0.3,0,0,'RUNNER',0],[catG,0.32,0,0,'CATCH',1],[BTN,0.12,0,0,'BUTTON',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (CLICK! button, FWOOMP! canopy pops open, CLICK! catch locks); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks; const P=[[TL.pressA,'CLICK!',handleG,1.4,-2.6,0,'#FFD23F'],[TL.openA+0.05,'FWOOMP!',canG,0,4.6,0,'#FF8A3D'],[C[1],'CLICK!',catG,1.6,0,0,'#3DF58A'],
+    [TL.pressB,'CLICK!',handleG,1.3,-2.6,0,'#FFD23F'],[TL.openB+0.05,'FWOOMP!',canG,0,4.4,0,'#FF8A3D'],[C[3],'CLICK!',catG,1.4,0.3,0,'#3DF58A'],[TL.openC+0.05,'FWOOMP!',canG,0,4.6,0,'#FF8A3D']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]+0.3,RC[i][1]-b.y+RC[i][3]*0.6+0.3,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
