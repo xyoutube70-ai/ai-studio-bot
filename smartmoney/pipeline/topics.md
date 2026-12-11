@@ -11,7 +11,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-06 onQjbVEBq0w: Gas station air machine ($2 air)
 - DONE 2026-12-07 l5ZcrnYXgnc: Self-checkout kiosk
 - DONE 2026-12-11 PKQIffWpWPU: EV fast charger
-- Movie theater popcorn (machine + margin)
+- DONE 2026-12-11 529NXXMkpl0: Movie theater popcorn (machine + margin)
 - Soda fountain machine
 - Starbucks-style espresso machine
 - Mall massage chair
