@@ -1,0 +1,286 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Tape measure, side view (drum axis = z). Case centered at the origin, the blade leaves through the mouth at the
+// bottom-front (+x, y=MY) and runs along +x. Inside: fixed center post, flat coil spring (orange, the secret)
+// between the post and the drum hub, drum with the coiled steel blade, hook on the blade tip, lock button + brake pad.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylY=(r,len,n,m,x=0,y=0,z=0,par,r2)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r2??r,len,n),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylZ=(r,len,n,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,n),m); o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+const HW=1.75, CT=0.8, MY=-1.45, LMAX=2.2, TILT=-0.95;
+function rrect(w,h,r,sq){const s=new THREE.Shape(); const x0=-w/2,x1=w/2,y0=-h/2,y1=h/2;
+  s.moveTo(x0+r,y0); if(sq) s.lineTo(x1,y0); else {s.lineTo(x1-r,y0); s.quadraticCurveTo(x1,y0,x1,y0+r);}
+  s.lineTo(x1,y1-r); s.quadraticCurveTo(x1,y1,x1-r,y1); s.lineTo(x0+r,y1); s.quadraticCurveTo(x0,y1,x0,y1-r); s.lineTo(x0,y0+r); s.quadraticCurveTo(x0,y0,x0+r,y0); return s;}
+function ann(ro,ri,n=28){const s=new THREE.Shape(); s.absarc(0,0,ro,0,Math.PI*2,false); const h=new THREE.Path(); h.absarc(0,0,ri,0,Math.PI*2,true); s.holes.push(h); return s;}
+const ext=(shape,depth,m,z,par,seg=4)=>{const o=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:seg}),m); o.position.z=z; if(par) par.add(o); return o;};
+// 0 case: yellow side plates, black rubber walls, grip pad + badge, mouth slot, belt clip on the back
+const caseG=new THREE.Group();
+{const yel=tm(0xffc531), rub=tm(0x343a55), rub2=tm(0x23283d), chr=tm(0xeef3fa), dk=mat(0x1b2547);
+ const wall=rrect(3.5,3.5,0.75,true); wall.holes.push(new THREE.Path(rrect(3.24,3.24,0.64,true).getPoints(4).reverse()));
+ ext(wall,1.4,rub,-0.7,caseG);
+ ext(rrect(3.5,3.5,0.75,true),0.1,yel,0.7,caseG); ext(rrect(3.5,3.5,0.75,true),0.1,yel,-0.8,caseG);
+ const pad=ext(rrect(2.5,2.5,0.55),0.05,rub2,0.8,caseG); pad.position.x=-0.15; pad.position.y=0.1;
+ cylZ(0.42,0.06,12,chr,-0.15,0.1,0.86,caseG); cylZ(0.3,0.03,12,tm(0xff8a3d),-0.15,0.1,0.9,caseG);
+ for(let i=0;i<4;i++) box(0.08,0.5,0.06,rub,-1.25,-0.35+i*0.3-0.1,0.86,caseG).rotation.z=Math.PI/2; // grip ribs
+ noOl(ext(rrect(3.2,3.2,0.62,true),0.02,dk,-0.69,caseG));                      // dark inner backdrop
+ noOl(box(0.2,0.14,1.0,mat(0x070b18),HW,MY,0,caseG));                          // mouth slot
+ box(0.7,0.1,1.5,chr,HW-0.3,-HW-0.03,0,caseG);                                 // metal foot plate
+ box(0.6,2.4,0.08,chr,-0.6,0.2,-0.9,caseG); box(0.6,0.12,0.25,chr,-0.6,1.42,-0.85,caseG);   // belt clip
+}
+part('CASE',caseG,0,-3.0,-0.9,-1.0);
+// 1 center post: steel axle fixed to the case, slot for the spring end, screw head on the front
+const postG=new THREE.Group();
+{const st=mat(0xdfe6f0), dk=mat(0x070b18);
+ cylZ(0.15,1.5,10,st,0,0,0,postG); cylZ(0.24,0.08,10,st,0,0,0.78,postG);
+ noOl(box(0.36,0.05,0.02,dk,0,0,0.83,postG)); noOl(box(0.05,0.36,0.02,dk,0,0,0.83,postG));
+ noOl(box(0.05,0.26,1.3,dk,0.0,0,0,postG));}
+part('CENTER POST',postG,0,-0.6,1.7,0.8);
+// 2 flat coil spring (the secret, orange): ribbon + bright front edge, rebuilt every frame as it winds
+const sprG=new THREE.Group(); const SPR_M=mat(0xff8a3d,{side:THREE.DoubleSide}), SPR_E=new THREE.MeshBasicMaterial({color:0xffc08a}), SPR_K=new THREE.MeshBasicMaterial({color:0x070b18});
+let sprRib=null, sprEdge=null, sprInk=null; const SR0=0.2, SR1=0.7, SN0=4.2;
+class Spiral extends THREE.Curve{constructor(N,z){super(); this.N=N; this.z=z;} getPoint(u,o=new THREE.Vector3()){const a=u*Math.PI*2*this.N, r=SR0+(SR1-SR0)*Math.pow(u,0.85); return o.set(r*Math.cos(a),r*Math.sin(a),this.z);}}
+function buildSpring(N){
+  [sprRib,sprEdge,sprInk].forEach(o=>{if(o){sprG.remove(o); o.geometry.dispose();}});
+  const M=160, pos=[], idx=[]; const c=new Spiral(N,0), p=new THREE.Vector3();
+  for(let i=0;i<=M;i++){c.getPoint(i/M,p); pos.push(p.x,p.y,-0.3,p.x,p.y,0.3); if(i<M){const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const gm=new THREE.BufferGeometry(); gm.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); gm.setIndex(idx); gm.computeVertexNormals();
+  sprRib=noOl(new THREE.Mesh(gm,SPR_M)); sprG.add(sprRib);
+  sprInk=noOl(new THREE.Mesh(new THREE.TubeGeometry(new Spiral(N,0.29),M,0.055,4),SPR_K)); sprG.add(sprInk);
+  sprEdge=noOl(new THREE.Mesh(new THREE.TubeGeometry(new Spiral(N,0.32),M,0.032,4),SPR_E)); sprG.add(sprEdge);
+}
+buildSpring(SN0);
+part('COIL SPRING',sprG,0,0.6,-2.2,1.4);
+// 3 drum + steel blade: back flange with ribs, hub (spring lives inside), coiled blade layers, the blade path to the mouth,
+//   outside blade (cupped steel, tick marks) that grows with the pull
+const drumG=new THREE.Group(); const DR=new THREE.Group(); drumG.add(DR); const LAY=[]; let INB, BL, TK=[];
+{const fl=mat(0x4a5683), rib=mat(0x8d9bc4), hub=mat(0x8d9bc4), yl=mat(0xffd23f), b1=mat(0xffe680), b2=mat(0xd9b23c), dk=mat(0x070b18), red=mat(0xd2404f);
+ cylZ(1.4,0.08,24,fl,0,0,-0.52,DR);
+ for(let i=0;i<6;i++){const r=box(0.6,0.1,0.04,rib,0,0,-0.46,DR); const a=i/6*Math.PI*2; r.position.set(Math.cos(a)*1.0,Math.sin(a)*1.0,-0.46); r.rotation.z=a;}
+ ext(ann(0.8,0.72,20),0.9,hub,-0.45,DR,16); box(0.12,0.14,0.92,yl,0,0.76,0,DR);                 // hub + notch (shows the spin)
+ for(let k=0;k<7;k++){const ri=0.8+k*0.075; const l=ext(ann(ri+0.075,ri,24),0.86,k%2?b2:b1,-0.43,DR,16); l.userData.ri=ri; LAY.push(l);}
+ INB=box(1,0.05,0.86,b1,0,0,0,drumG);                                                         // blade from the coil to the mouth
+ const BLG=new THREE.Group(); BLG.position.set(HW,MY,0); drumG.add(BLG);
+ const sh=new THREE.Shape(); const n=8; for(let i=0;i<=n;i++){const z=-0.43+0.86*i/n; const y=0.07*Math.pow(z/0.43,2); i?sh.lineTo(z,y):sh.moveTo(z,y);} for(let i=n;i>=0;i--){const z=-0.43+0.86*i/n; sh.lineTo(z,0.07*Math.pow(z/0.43,2)-0.05);}
+ const bg=new THREE.ExtrudeGeometry(sh,{depth:1,bevelEnabled:false}); bg.rotateY(Math.PI/2); BL=new THREE.Mesh(bg,b1); BLG.add(BL);
+ for(let i=1;i*0.125<LMAX+0.2;i++){const big=i%8===0, mid=i%4===0; const len=big?0.5:mid?0.32:0.18; const tk=noOl(box(0.03,0.02,len,big?red:dk,i*0.125,0.065,0.43-len/2,BLG)); tk.userData.x=i*0.125; TK.push(tk);}
+}
+part('DRUM + STEEL TAPE',drumG,0,2.3,1.4,0.6);
+// 4 hook: riveted chrome plate on the blade tip + the lip that catches the edge
+const hookG=new THREE.Group(); hookG.position.set(HW,MY,0);
+{const ch=mat(0xeef3fa), st=mat(0xdfe6f0);
+ box(0.36,0.04,0.8,ch,0.16,0.08,0,hookG); [-0.2,0.2].forEach(z=>cylY(0.05,0.05,6,st,0.08,0.11,z,hookG));
+ box(0.06,0.42,0.9,ch,0.33,-0.1,0,hookG);}
+part('HOOK',hookG,0,3.9,-2.8,0.5);
+// 5 lock button: red slider on the front, steel rod inside, rubber brake pad that pinches the blade at the mouth
+const lockG=new THREE.Group();
+{const rd=mat(0xd2404f), rd2=mat(0xa93042), st=mat(0xdfe6f0), pd=mat(0x23283d);
+ box(0.24,0.62,0.64,rd,HW+0.1,0.5,0,lockG); for(let i=0;i<3;i++) box(0.06,0.06,0.5,rd2,HW+0.24,0.32+i*0.18,0,lockG);
+ box(0.12,1.75,0.24,st,HW-0.16,-0.3,0,lockG); box(0.36,0.14,0.6,pd,HW-0.18,MY+0.17,0,lockG);}
+part('LOCK BUTTON',lockG,0,3.7,2.2,0.6);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+const CAM={D0:21,D1:31,D2:21.5,F0:-0.9,F1:0.5,F2:-1.0};
+// OBJECT-SPECIFIC: tape measure (pull: blade out, drum spins, spring winds tighter -> lock pinches the blade -> lock off: spring unwinds, blade zips back, hook hits the case)
+function tapeAt(t){
+  const A=TL.pullA, B=TL.pullB; let e=0, mode='in';
+  if(t<TL.relA){ e=0.8*io((t-A[0])/(A[1]-A[0])); mode=t>A[0]&&t<A[1]?'pull':e>0.01?'out':'in'; }
+  else if(t<TL.explode[0]){ const x=(t-TL.relA)/TL.durA; e=0.8*(1-Math.pow(cl(x),1.7)); mode=x<1?'ret':'in'; }
+  else if(t<B[0]) e=0;
+  else if(t<TL.relB){ e=io((t-B[0])/(B[1]-B[0])); mode=t<B[1]?'pull':'out'; }
+  else { const x=(t-TL.relB)/TL.durB; e=1-Math.pow(cl(x),1.7); mode=x<1?'ret':'in'; }
+  const lock=cl((t-TL.lockOn)/0.15)*(1-cl((t-TL.lockOff)/0.15));
+  let hit=99; [TL.clicks[0],TL.clicks[3]].forEach(h=>{if(t>=h&&t-h<hit) hit=t-h;});
+  return {e,mode:lock>0.5?'lock':mode,lock,hit};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[-0.15,0.1,0.9,2.2],[0,0,0.85,0.45],[0,0,0.35,0.85],[0,0,0.5,1.55],[2.05,-1.45,0,0.45],[1.85,0.5,0.4,0.5]];
+const _a=new THREE.Vector3(), _b=new THREE.Vector3();
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.35*Math.sin(t*0.9+i*1.7),k*0.12*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: blade length, drum spin, coil shrinks, spring winds, hook rides on the tip, lock slides down
+  const M=tapeAt(t); const L=M.e*LMAX;
+  const phi=M.e*7.5; DR.rotation.z=phi; buildSpring(SN0+phi/(Math.PI*2));
+  const rOut=1.33-0.4*M.e; LAY.forEach(l=>l.visible=l.userData.ri<rOut-0.02);
+  BL.visible=L>0.01; BL.scale.x=Math.max(0.001,L); TK.forEach(k=>k.visible=k.userData.x<L-0.03);
+  hookG.position.x+=L; lockG.position.y-=0.2*M.lock;
+  {const px=0.1, py=-rOut+0.03, mx=HW, my=MY; const dx=mx-px, dy=my-py; INB.position.set((px+mx)/2,(py+my)/2,0); INB.scale.x=Math.hypot(dx,dy); INB.rotation.z=Math.atan2(dy,dx);}
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const R=RC[snapIdx], s=R[3]*(1+snapAge*0.8); ring.scale.set(s,s,s); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+R[0],pp.y-b.y+R[1],pp.z-b.z+R[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (case shell)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.86; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.86);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  const shake=M.hit<0.25?0.06*Math.sin(M.hit*90)*(1-M.hit/0.25):0;
+  pen.rotation.set(0, lerp(lerp(-0.4+0.1*Math.sin(t*0.6),-0.5,exCam), -0.22, inCut), TILT*(1-exCam)+shake);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0.15*(1-exCam);
+  cam.position.set(cx,focusY-shift+D*0.16,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,M,cut};
+}
+
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(tape|measure|zip|apart|case|shell|clip|post|secret|coil|spring|drum|steel|hook|lock|pull|winds|unwinds|tighter|pinches|inside|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const M=st.M; let lab,col;
+    if(M.mode==='lock'){lab='LOCK: ON'; col='#FF8A3D';} else if(M.mode==='pull'){lab='SPRING: WINDING'; col='#FFD23F';} else if(M.mode==='ret'){lab='SPRING: UNWINDING'; col='#7FE3FF';} else if(M.mode==='out'){lab='LOCK: OFF'; col='#FFD23F';} else {lab='TAPE: IN'; col='#3DF58A';}
+    txt(lab,W/2,1395,34,col); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[sprG,-0.45,0.42,0.32,'COIL SPRING',0],[postG,0,0,0.85,'CENTER POST',0],[drumG,-0.6,1.0,0.45,'STEEL TAPE',1],[lockG,HW+0.22,0.55,0,'LOCK',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (ZZZIP! pull, CLICK! lock on/off, WHIRRR! spring rewinds, THWACK! hook hits the case); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks; const P=[[TL.pullA[0]+0.25,'ZZZIP!',caseG,2.2,-2.6,0,'#FFD23F'],[C[0],'THWACK!',caseG,2.4,-2.4,0,'#FF8A3D'],
+    [TL.pullB[0]+0.3,'ZZZIP!',caseG,2.4,-2.9,0,'#FFD23F'],[TL.lockOn,'CLICK!',caseG,0.5,-2.7,0,'#FF8A3D'],[TL.lockOff,'CLICK!',caseG,0.5,-2.7,0,'#3DF58A'],
+    [TL.relB+0.25,'WHIRRR!',caseG,-0.4,2.6,0,'#7FE3FF'],[C[3],'THWACK!',caseG,2.4,-2.4,0,'#FF8A3D']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]+0.3,RC[i][1]-b.y+RC[i][3]*0.6+0.3,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
