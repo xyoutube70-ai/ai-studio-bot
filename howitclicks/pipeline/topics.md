@@ -13,7 +13,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-11 f9dF-matpVU: Retractable tape measure (IG https://www.instagram.com/reel/DgzZ2YCh12w/)
 - DONE 2026-12-11 -jtQ_ndbbII: Automatic umbrella (IG https://www.instagram.com/reel/Dgz8GKUBCaS/)
 - DONE 2026-12-12 a5GUPInZfBM: Zipper (IG https://www.instagram.com/reel/Dg0_JIEJCeJ/)
-- Ratchet wrench
+- DONE 2026-12-12 LjZIJbONWsk: Ratchet wrench (IG https://www.instagram.com/reel/Dg1crmqxrlh/)
 - Can opener
 - Light switch (toggle)
 - Door latch / doorknob
