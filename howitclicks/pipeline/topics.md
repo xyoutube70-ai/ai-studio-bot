@@ -16,7 +16,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-12 LjZIJbONWsk: Ratchet wrench (IG https://www.instagram.com/reel/Dg1crmqxrlh/)
 - DONE 2026-12-12 TlwlWA1Z61I: Can opener (IG https://www.instagram.com/reel/Dg1-sHkBZrY/)
 - DONE 2026-12-12 XAy1_jbC0vo: Light switch (toggle) (IG https://www.instagram.com/reel/Dg2hE_VBnyz/)
-- Door latch / doorknob
+- DONE 2026-12-12 K2MXAneX90k: Door latch / doorknob (IG https://www.instagram.com/reel/Dg28eQ8gqCd/)
 - Bicycle bell
 - Spray bottle trigger
 - Syringe
