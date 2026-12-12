@@ -13,7 +13,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-11 PKQIffWpWPU: EV fast charger
 - DONE 2026-12-11 529NXXMkpl0: Movie theater popcorn (machine + margin)
 - DONE 2026-12-12 W8lj99Jrarw: Soda fountain machine
-- Starbucks-style espresso machine
+- DONE 2026-12-12 IQTSTvZgTLc: Starbucks-style espresso machine
 - Mall massage chair
 - Photo booth
 - Parking garage gate + pay station
