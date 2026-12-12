@@ -12,7 +12,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-07 RcvItsFG9nw: Toilet flush (fill valve + flapper) (IG https://www.instagram.com/reel/DgoknetzPIg/)
 - DONE 2026-12-11 f9dF-matpVU: Retractable tape measure (IG https://www.instagram.com/reel/DgzZ2YCh12w/)
 - DONE 2026-12-11 -jtQ_ndbbII: Automatic umbrella (IG https://www.instagram.com/reel/Dgz8GKUBCaS/)
-- Zipper — RENDERED 2026-12-11 (howitclicks/ep12-zipper.mp4), upload pending: Zapier daily call cap hit; check the channel before uploading
+- DONE 2026-12-12 a5GUPInZfBM: Zipper (IG https://www.instagram.com/reel/Dg0_JIEJCeJ/)
 - Ratchet wrench
 - Can opener
 - Light switch (toggle)
