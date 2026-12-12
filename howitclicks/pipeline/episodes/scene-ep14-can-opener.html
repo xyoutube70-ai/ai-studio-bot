@@ -1,0 +1,281 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; pen.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Butterfly can opener standing upright, head on top, handles hanging down. The can sits BEHIND it (-z): its rim runs
+// through the head. Back of the head (toward the can): orange feed gear under the rim lip, round cutting blade above the lid.
+// Front: butterfly key on the feed-gear axle. Upper handle (jaw) pivots on the pin P: squeezing it drops the blade into the lid.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,o)=>{const m=mat(c,{transparent:true,...o}); shellMats.push(m); return m;};
+function shapeGeo(shape,depth,z){const gg=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false}); gg.translate(0,0,z-depth/2); return gg;}
+function poly(pts){const s=new THREE.Shape(); pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y)); s.closePath(); return s;}
+function rrect(x0,y0,x1,y1,r){const s=new THREE.Shape(); s.moveTo(x0+r,y0); s.lineTo(x1-r,y0); s.quadraticCurveTo(x1,y0,x1,y0+r); s.lineTo(x1,y1-r); s.quadraticCurveTo(x1,y1,x1-r,y1); s.lineTo(x0+r,y1); s.quadraticCurveTo(x0,y1,x0,y1-r); s.lineTo(x0,y0+r); s.quadraticCurveTo(x0,y0,x0+r,y0); return s;}
+const F=[0,2.02], P=[-0.95,2.85], K=[0,2.8], YR=2.5, CR=2.0, CZ=-0.15-2.0;
+const cyl=(r1,r2,h,seg,m,x,y,z,par,axisZ=true)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); if(axisZ) o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+// 1 lower handle: steel head plate with the axle bushing + long steel handle with a plastic grip
+const lowG=new THREE.Group();
+{const st=mat(0xc9d3df), st2=mat(0x8f9aab), gp=mat(0x2b7a78), gp2=mat(0x1f5c5b), yl=mat(0xffd23f);
+ const hp=rrect(-1.25,1.4,0.7,3.25,0.3); hp.holes.push((()=>{const p=new THREE.Path(); p.absarc(F[0],F[1],0.12,0,Math.PI*2,true); return p;})());
+ lowG.add(new THREE.Mesh(shapeGeo(hp,0.14,0.15),tm(0xc9d3df)));
+ cyl(0.24,0.24,0.18,12,tm(0x8f9aab),F[0],F[1],0.3,lowG); // bushing
+ // handle arm (steel channel) going down-left
+ lowG.add(new THREE.Mesh(shapeGeo(poly([[-0.85,1.5],[-0.05,1.5],[-0.55,-1.6],[-1.15,-1.6]]),0.2,0.15),st));
+ noOl(box(0.07,2.6,0.02,mat(0xeef3fa),-0.62,0.0,0.26,lowG)).rotation.z=-0.17;
+ const g1=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.31,4.4,8),gp); g1.scale.z=0.55; g1.position.set(-1.05,-3.8,0.15); g1.rotation.z=-0.05; lowG.add(g1);
+ for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.375,0.375,0.09,8),i?gp2:yl); r.scale.z=0.57; r.position.set(-0.98-i*0.012,-1.85-i*0.8,0.15); r.rotation.z=-0.05; if(i) noOl(r); lowG.add(r);}
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.33,0.24,8),st2); cap.scale.z=0.55; cap.position.set(-1.16,-6.05,0.15); lowG.add(cap);}
+part('LOWER HANDLE',lowG,0,-1.2,-0.7,-1.0);
+// 2 feed gear (orange): toothed wheel behind the plate, under the rim lip, on the key axle
+const gearG=new THREE.Group(); const GEAR3=new THREE.Group(); GEAR3.position.set(F[0],F[1],-0.05); gearG.add(GEAR3);
+{const og=mat(0xff8a3d), og2=mat(0xd96a24), st=mat(0xc9d3df); const s=new THREE.Shape(); const n=14, rr=0.33, rt=0.45;
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2, d=Math.PI*2/n; [[rr,a],[rt,a+d*0.25],[rt,a+d*0.5],[rr,a+d*0.75]].forEach(([r,aa],j)=>{const x=Math.cos(aa)*r,y=Math.sin(aa)*r; (i===0&&j===0)?s.moveTo(x,y):s.lineTo(x,y);});}
+ s.closePath(); GEAR3.add(new THREE.Mesh(shapeGeo(s,0.16,0),og));
+ cyl(0.18,0.18,0.22,10,og2,0,0,0,GEAR3); cyl(0.1,0.1,0.75,8,st,0,0,0.38,GEAR3); // axle to the front
+ noOl(box(0.08,0.08,0.02,mat(0xffd23f),0.24,0,0.09,GEAR3));}
+part('FEED GEAR',gearG,0,1.4,-2.1,0.8);
+// 3 upper handle (jaw): front plate holding the blade axle, swings on P; long handle down-right with grip
+const upG=new THREE.Group(); const JAW=new THREE.Group(); JAW.position.set(P[0],P[1],0); upG.add(JAW);
+{const st=tm(0xdfe6ef), gp=mat(0x2b7a78), gp2=mat(0x1f5c5b), yl=mat(0xffd23f), st2=mat(0x8f9aab), stO=mat(0xc9d3df);
+ const L=(x,y)=>[x-P[0],y-P[1]];
+ JAW.add(new THREE.Mesh(shapeGeo(poly([L(-1.2,3.2),L(0.55,3.35),L(0.9,2.9),L(0.75,1.45),L(0.15,1.45),L(0.3,2.45),L(-1.2,2.5)]),0.12,0.36),st));
+ JAW.add(new THREE.Mesh(shapeGeo(poly([L(0.15,1.5),L(0.75,1.5),L(0.98,-1.6),L(0.42,-1.6)]),0.2,0.36),stO));
+ noOl(box(0.07,2.6,0.02,mat(0xeef3fa),...L(0.6,0.0),0.47,JAW)).rotation.z=0.17;
+ const g1=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.31,4.4,8),gp); g1.scale.z=0.55; g1.position.set(...L(0.82,-3.8),0.36); g1.rotation.z=0.05; JAW.add(g1);
+ for(let i=0;i<5;i++){const r=new THREE.Mesh(new THREE.CylinderGeometry(0.375,0.375,0.09,8),i?gp2:yl); r.scale.z=0.57; r.position.set(...L(0.74+i*0.012,-1.85-i*0.8),0.36); r.rotation.z=0.05; if(i) noOl(r); JAW.add(r);}
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.33,0.24,8),st2); cap.scale.z=0.55; cap.position.set(...L(0.93,-6.05),0.36); JAW.add(cap);
+ cyl(0.07,0.07,1.0,8,st2,...L(K[0],K[1]),-0.05,JAW);} // blade axle through to the back
+part('UPPER HANDLE',upG,0,-0.6,1.8,0.3);
+// 4 pivot pin: rivet through both plates
+const pinG=new THREE.Group();
+{const st=mat(0x8f9aab), yl=mat(0xffd23f); cyl(0.09,0.09,0.7,8,st,P[0],P[1],0.2,pinG); cyl(0.2,0.2,0.08,10,mat(0xc9d3df),P[0],P[1],0.47,pinG); cyl(0.16,0.16,0.06,10,st,P[0],P[1],-0.12,pinG); noOl(box(0.18,0.05,0.02,yl,P[0],P[1],0.52,pinG));}
+part('PIVOT PIN',pinG,0,1.7,0.2,0.6);
+// 5 cutting blade: sharp round steel disc behind the head, rides with the jaw
+const bladeG=new THREE.Group(); const BLADE=new THREE.Group(); BLADE.position.set(K[0],K[1],-0.33); bladeG.add(BLADE);
+{const st=mat(0xe8eef7), st2=mat(0x9aa6b8), yl=mat(0xffd23f);
+ cyl(0.46,0.38,0.05,24,st,0,0,0.025,BLADE); cyl(0.38,0.46,0.05,24,st,0,0,-0.025,BLADE); // bevelled sharp edge
+ cyl(0.16,0.16,0.14,10,st2,0,0,0,BLADE); noOl(box(0.06,0.06,0.02,yl,0.1,0.1,0.08,BLADE));
+ for(let i=0;i<3;i++){const a=i/3*Math.PI*2+0.4; noOl(box(0.07,0.07,0.02,st2,Math.cos(a)*0.28,Math.sin(a)*0.28,0.055,BLADE));}}
+part('CUTTING BLADE',bladeG,0,1.3,2.2,0.9);
+// 6 butterfly turning key on the front end of the axle
+const keyG=new THREE.Group(); const KEY3=new THREE.Group(); KEY3.position.set(F[0],F[1],0.72); keyG.add(KEY3);
+{const kc=mat(0xc9d3df), kd=mat(0x8f9aab), yl=mat(0xffd23f);
+ cyl(0.22,0.26,0.2,10,kd,0,0,0,KEY3);
+ [-1,1].forEach(sx=>{const w=new THREE.Mesh(new THREE.SphereGeometry(0.5,10,6),kc); w.scale.set(1.0,0.62,0.16); w.position.set(sx*0.62,0,0.04); KEY3.add(w);
+   noOl(box(0.36,0.06,0.02,kd,sx*0.66,0.12,0.13,KEY3)); noOl(box(0.36,0.06,0.02,kd,sx*0.66,-0.12,0.13,KEY3));});
+ noOl(box(0.12,0.12,0.02,yl,0,0,0.11,KEY3));}
+part('TURNING KEY',keyG,0,-0.9,-2.9,1.4);
+// the can (prop, not a part): shown only during the cutaway, spins about its own axis as the key turns
+const canG=new THREE.Group(); canG.position.set(0,0,CZ); pen.add(canG); const CANSPIN=new THREE.Group(); canG.add(CANSPIN);
+const canMats=[]; const cm=(c)=>{const m=mat(c,{transparent:true}); canMats.push(m); return m;};
+{const wall=new THREE.Mesh(new THREE.CylinderGeometry(CR,CR,4.4,40,1,true),cm(0xd9463b)); wall.position.y=YR-2.2-0.12; CANSPIN.add(wall);
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(CR+0.01,CR+0.01,0.5,40,1,true),cm(0xffd23f)); band.position.y=YR-1.6; CANSPIN.add(band);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(CR+0.01,CR+0.01,0.35,40,1,true),cm(0xc9d3df)); top.position.y=YR-0.25; CANSPIN.add(top);
+ const rimT=new THREE.Mesh(new THREE.TorusGeometry(CR-0.02,0.09,5,48),cm(0xe8eef7)); rimT.rotation.x=Math.PI/2; rimT.position.y=YR; CANSPIN.add(rimT);
+ const lid=new THREE.Mesh(new THREE.CircleGeometry(CR-0.08,40),cm(0xb8c3d2)); lid.rotation.x=-Math.PI/2; lid.position.y=YR-0.08; CANSPIN.add(lid);
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2; const mk=box(0.4,0.3,0.06,cm(i%2?0x070b18:0xffffff),Math.cos(a)*(CR+0.02),YR-1.6,Math.sin(a)*(CR+0.02),CANSPIN); mk.rotation.y=Math.PI/2-a;}
+ [0.7,1.2,1.55].forEach(r=>{const rg=new THREE.Mesh(new THREE.RingGeometry(r,r+0.06,40),cm(0x8f9aab)); rg.rotation.x=-Math.PI/2; rg.position.y=YR-0.07; CANSPIN.add(rg);});}
+// cut line on the lid: dark slots that appear as the lid passes under the blade (blade sits at local angle +z = PI/2 in x-z)
+const CUTS=[]; {const n=72, cr=CR-0.3; for(let i=0;i<n;i++){const a=i/n*Math.PI*2; const s=noOl(box(0.22,0.06,cr*Math.PI*2/n+0.02,mat(0x070b18),Math.cos(a)*cr,YR-0.06,Math.sin(a)*cr,CANSPIN)); s.rotation.y=-a; s.userData.a=a; s.visible=false; CUTS.push(s);}}
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr) olShell.push(m);
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.03; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  h.userData.ol=true; o.add(h);});}
+
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); pen.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+const CAM={D0:30,D1:37,D2:15.5,F0:-1.25,F1:-0.4,F2:2.4};
+// OBJECT-SPECIFIC: opener state at time t. sq = jaw closed amount (0 open .. 1 blade in the lid), phi = can spin, key = key angle
+function openerAt(t){
+  const [c0,c1]=TL.cutaway; const [q0,q1]=TL.crunch; const [u0,u1]=TL.turn;
+  let open=0; // 0 = closed (assembled), 1 = handles opened wide
+  // hook: two quick squeezes on the clicks
+  [TL.clicks[0],TL.clicks[1]].forEach(c=>{const d=t-(c-0.35); if(d>0&&d<0.75) open=Math.max(open,d<0.35?ease(d/0.35)*0.7:0.7*(1-ease((d-0.35)/0.3)));});
+  if(t>c0&&t<c1+1){ if(t<q0) open=ease((t-c0)/0.9); else if(t<q1) open=1-io((t-q0)/(q1-q0)); else open=0; }
+  if(t>c1) open=0;
+  const phi=3.6*io((t-u0)/(u1-u0));
+  let mode=0; if(t>c0&&t<q0) mode=0; else if(t>=q0&&t<q1) mode=1; else if(t>=q1&&t<u0) mode=2; else if(t>=u0&&t<u1) mode=3; else if(t>=u1) mode=4;
+  return {open,phi,key:-phi*CR/0.45,mode};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[-0.3,2.3,0.25,1.3],[0,2.02,0,0.7],[0,2.6,0.45,1.3],[-0.95,2.85,0.5,0.45],[0,2.8,-0.3,0.75],[0,2.02,0.8,1.1]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=openerAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.3*Math.sin(t*0.9+i*1.7),k*0.1*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: jaw swings on the pin (the blade rides with it), key + feed gear spin together, can spins
+  const ja=0.19*R.open; JAW.rotation.z=ja;
+  const kx=K[0]-P[0], ky=K[1]-P[1]; const c=Math.cos(ja), s=Math.sin(ja);
+  BLADE.position.set(P[0]+kx*c-ky*s, P[1]+kx*s+ky*c, -0.45);
+  BLADE.rotation.z=R.key*0.45/0.46*-1; GEAR3.rotation.z=R.key; KEY3.rotation.z=R.key;
+  CANSPIN.rotation.y=R.phi;
+  CUTS.forEach(m=>{const a=((m.userData.a-Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2); m.visible=(t>TL.crunch[1]-0.15&&a<=Math.max(0.05,R.phi));});
+  const cv=inCut; canMats.forEach(m=>{m.opacity=cv; m.depthWrite=cv>0.9;}); canG.visible=cv>0.01; CUTS.forEach(m=>{if(cv<0.5)m.visible=false;});
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (head plates)
+  shellMats.forEach(m=>{m.opacity=1-cut*0.84; m.depthWrite=cut<0.05;}); olShell.forEach(m=>m.opacity=1-cut*0.85);
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera: during the cutaway tilt to look down on the lid and zoom into the head
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(0.1,0.72,inCut), lerp(lerp(-0.34+0.12*Math.sin(t*0.6),-0.18,exCam),-0.12,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0.7*inCut;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(can|opener|steel|apart|handle|handles|axle|gear|teeth|sharp|swings|scissors|secret|pivot|pin|blade|key|squeeze|bites|lid|rim|turn|walks|slices|cut|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const m=st.R.mode; const S=[['BLADE: UP','#AAB5DD'],['BLADE: BITING','#FFD23F'],['BLADE: IN LID','#FF8A3D'],['LID: CUTTING','#3DF58A'],['LID: CUT','#3DF58A']];
+    txt(S[m][0],W/2,1395,34,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,'rgba(255,138,61,0.20)'); rg.addColorStop(0.5,'rgba(255,138,61,0.06)'); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[pen,K[0]-0.3,K[1]+0.3,-0.45,'CUTTING BLADE',0],[pen,0.3,F[1]-0.15,-0.05,'FEED GEAR',1],[pen,-0.62,F[1],0.78,'TURNING KEY',0],[pen,-1.4,YR,CZ+Math.sqrt(CR*CR-1.96),'CAN RIM',0]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-24};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.max(r.ly,last+64); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.abs(px-ex)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (SQUEEZE! when the handles close, CRUNCH! as the blade bites, CRK!/TIK! as the lid is cut); keep the CLICK! on snaps
+function pops(t){
+  const P=[[TL.crunch[0]+0.1,'SQUEEZE!',pen,1.6,1.4,0.3,'#3DF58A'],[TL.crunch[1],'CRUNCH!',pen,-1.3,3.6,0,'#FF8A3D'],[TL.turn[0]+0.05,'TURN!',pen,-1.4,1.3,0.8,'#3DF58A']];
+  TL.ticks.forEach((x,i)=>{ if(i%2) P.push([x,i%4==1?'CRK!':'TIK!',pen,i%4==1?1.6:-1.6,3.5,-0.3,i%4==1?'#FFD23F':'#FF8A3D']); });
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]+0.4,RC[i][1]-b.y+RC[i][3]*0.6+0.3,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,44,col); g.restore();});
+}
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
