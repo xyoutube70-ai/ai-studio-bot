@@ -15,7 +15,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-12 a5GUPInZfBM: Zipper (IG https://www.instagram.com/reel/Dg0_JIEJCeJ/)
 - DONE 2026-12-12 LjZIJbONWsk: Ratchet wrench (IG https://www.instagram.com/reel/Dg1crmqxrlh/)
 - DONE 2026-12-12 TlwlWA1Z61I: Can opener (IG https://www.instagram.com/reel/Dg1-sHkBZrY/)
-- Light switch (toggle)
+- DONE 2026-12-12 XAy1_jbC0vo: Light switch (toggle) (IG https://www.instagram.com/reel/Dg2hE_VBnyz/)
 - Door latch / doorknob
 - Bicycle bell
 - Spray bottle trigger
