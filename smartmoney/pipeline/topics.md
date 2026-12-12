@@ -14,7 +14,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-11 529NXXMkpl0: Movie theater popcorn (machine + margin)
 - DONE 2026-12-12 W8lj99Jrarw: Soda fountain machine
 - DONE 2026-12-12 IQTSTvZgTLc: Starbucks-style espresso machine
-- Mall massage chair
+- DONE 2026-12-13 eeIEM7rvstw: Mall massage chair (ep07)
 - Photo booth
 - Parking garage gate + pay station
 - Arcade basketball hoop game
