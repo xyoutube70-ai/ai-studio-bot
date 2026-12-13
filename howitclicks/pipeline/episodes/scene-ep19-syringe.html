@@ -1,0 +1,269 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Syringe, standing upright (y up), needle pointing down into a cup of liquid. Barrel inner radius 0.5 from y=0 to y=4.4.
+// Pull: plunger + rubber stopper slide up, the sealed space below them has low pressure, outside air pushes the cup liquid up the needle.
+// Push: the stopper forces the liquid back out through the hollow needle (in the cutaway the syringe lifts out of the cup and squirts).
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par,open)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,!!open),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const lathe=(P,seg,m,par)=>{const o=new THREE.Mesh(new THREE.LatheGeometry(P.map(([r,y])=>new THREE.Vector2(r,y)),seg),m); if(par) par.add(o); return o;};
+M.scale.setScalar(0.62);
+const TRAVEL=2.3, SB=0.12, CUP0=-5.0, CUPR=0.85, LV0=1.6;   // stopper travel, stopper bottom y, cup floor, cup inner radius, start liquid height
+const LQ=0x3de0ff;
+// 1 barrel: clear lathe tube with cone tip + Luer nozzle, finger flange, measuring marks, liquid inside (scaled by the plunger)
+const barG=new THREE.Group(); let LIQB, LIQT;
+{const gl=tm(0xcfeeff,0.32), fl=mat(0xe6edf5), mk=mat(0x1b2547), mk2=mat(0xff8a3d);
+ lathe([[0.1,-0.8],[0.13,-0.8],[0.13,-0.36],[0.58,-0.02],[0.58,4.4],[0.5,4.4],[0.5,0.02],[0.09,-0.3],[0.09,-0.8]],22,gl,barG);
+ const f=cylY(1.15,1.15,0.14,20,fl,0,4.43,0,barG); f.scale.z=0.42;             // finger flange
+ cylY(0.6,0.6,0.1,20,fl,0,4.35,0,barG,true).material=mat(0xe6edf5,{side:THREE.DoubleSide});
+ for(let i=0;i<=10;i++){const y=0.35+i*0.36, big=i%5===0; const r=noOl(new THREE.Mesh(new THREE.TorusGeometry(0.585,big?0.028:0.02,3,8,big?1.0:0.55),big?mk2:mk));
+   r.rotation.x=Math.PI/2; r.rotation.z=-(big?1.0:0.55)/2+Math.PI/2-0.45; r.position.y=y; barG.add(r);}
+ LIQB=noOl(cylY(0.48,0.48,1,18,mat(LQ),0,0.5,0,barG)); LIQT=noOl(cylY(0.47,0.11,0.3,14,mat(LQ),0,-0.15,0,barG));}
+part('BARREL',barG,0,0.9,-2.3,0.4);
+// 2 hub: yellow plastic needle hub that twists onto the tip, with grip fins
+const hubG=new THREE.Group();
+{const yl=mat(0xffd23f), yl2=mat(0xe0b020);
+ lathe([[0.001,-1.42],[0.12,-1.42],[0.16,-1.2],[0.27,-0.95],[0.27,-0.62],[0.22,-0.58],[0.001,-0.58]],12,yl,hubG);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+0.4; const fn=noOl(box(0.07,0.32,0.1,yl2,Math.cos(a)*0.29,-0.82,Math.sin(a)*0.29,hubG)); fn.rotation.y=-a;}}
+part('NEEDLE HUB',hubG,0,-0.1,0.3,0.9);
+// 3 needle: hollow steel tube with a sharp bevel tip
+const ndlG=new THREE.Group(); let TIP;
+{const st=mat(0xcfd8e3), st2=mat(0x9aa6b8);
+ cylY(0.05,0.05,2.95,8,st,0,-2.86,0,ndlG);
+ const tp=cylY(0,0.05,0.22,8,st2,0,-4.44,0,ndlG); tp.rotation.x=Math.PI; TIP=tp;
+ noOl(cylY(0.075,0.075,0.12,8,st2,0,-1.42,0,ndlG));}
+part('NEEDLE',ndlG,0,0.6,-2.3,0.6);
+// 4 rubber stopper (orange, the key part): seals against the barrel wall, two sealing ribs, cone nose
+const stpG=new THREE.Group(); const STOP=new THREE.Group(); stpG.add(STOP);
+{const og=mat(0xff8a3d), og2=mat(0xc85a1c);
+ lathe([[0.001,SB],[0.3,SB],[0.49,SB+0.1],[0.49,SB+0.48],[0.4,SB+0.56],[0.001,SB+0.56]],18,og,STOP);
+ [SB+0.18,SB+0.4].forEach(y=>{const r=noOl(new THREE.Mesh(new THREE.TorusGeometry(0.49,0.035,4,18),og2)); r.rotation.x=Math.PI/2; r.position.y=y; STOP.add(r);});}
+part('RUBBER STOPPER',stpG,0,1.6,2.3,0.6);
+// 5 plunger rod: white cross-shaped rod with a thumb press
+const rodG=new THREE.Group(); const ROD=new THREE.Group(); rodG.add(ROD);
+{const wh=mat(0xf1f4f8), wh2=mat(0xc9d2de);
+ box(0.62,4.55,0.1,wh,0,SB+0.56+2.275,0,ROD); box(0.1,4.55,0.62,wh,0,SB+0.56+2.275,0,ROD);
+ cylY(0.42,0.42,0.08,16,wh2,0,SB+0.6,0,ROD); cylY(0.74,0.74,0.13,18,wh,0,SB+5.15,0,ROD); noOl(cylY(0.6,0.6,0.02,18,wh2,0,SB+5.22,0,ROD));}
+part('PLUNGER ROD',rodG,0,2.4,2.3,0.8);
+// 6 cup: small glass beaker of medicine-blue liquid the needle dips into, with air-pressure arrows above the liquid
+const cupG=new THREE.Group(); let LIQC; const ARR=[];
+{const gl=tm(0xd8f2ff,0.28), gl2=tm(0xa8d8f0,0.6);
+ lathe([[0.001,CUP0-0.08],[CUPR+0.07,CUP0-0.08],[CUPR+0.07,-2.95],[CUPR+0.14,-2.88],[CUPR,-2.88],[CUPR,CUP0],[0.001,CUP0]],22,gl,cupG);
+ const rr=noOl(new THREE.Mesh(new THREE.TorusGeometry(CUPR+0.08,0.04,4,22),gl2)); rr.rotation.x=Math.PI/2; rr.position.y=-2.9; cupG.add(rr);
+ for(let i=0;i<3;i++){const y=CUP0+0.6+i*0.6; const tk=noOl(box(0.22,0.03,0.03,gl2,0.55,y,0.62,cupG)); tk.rotation.y=-0.8;}
+ LIQC=noOl(cylY(CUPR-0.02,CUPR-0.02,1,20,mat(LQ),0,0,0,cupG));
+ const ym=mat(0xffd23f); [[-0.5,0.25],[0.5,0.25],[0,-0.45]].forEach(([x,z])=>{const a=new THREE.Group(); a.add(box(0.07,0.32,0.07,ym,0,0.18,0)); const c=cylY(0,0.14,0.2,4,ym,0,-0.07,0,a); c.rotation.x=Math.PI; a.position.set(x,0,z); a.visible=false; cupG.add(a); ARR.push(a);});}
+part('CUP',cupG,0,-0.4,0.3,0.4);
+// squirt droplets (pixel blocks) that fall from the needle tip
+const DROPS=[]; {const mm=[mat(0x3de0ff),mat(0xbfefff),mat(0x7fd8ff)]; for(let i=0;i<46;i++){const o=noOl(box(0.16,0.2,0.16,mm[i%3])); o.visible=false; M.add(o); DROPS.push(o);} }
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.035; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:22,D1:26,D2:30,F0:0.5,F1:1.0,F2:1.0};
+// OBJECT-SPECIFIC: syringe state at time t. pl = plunger pulled 0..1, lift = syringe raised out of the cup 0..1 (cutaway push only)
+// mode: 0 ready, 1 pulling (low pressure, liquid comes in), 2 pushing (liquid goes out)
+function syrAt(t){
+  const C=TL.clicks;
+  const one=(p0,p1,amp,dur)=>{ if(t<p0-0.05||t>=p1+1.0) return null;
+    if(t<p1) return {pl:amp*ease((t-p0)/dur),pulling:t-p0<dur+0.05,pushing:false,p1};
+    const d=t-p1; return {pl:amp*(1-io(d/0.75)),pulling:false,pushing:d<0.8,p1}; };
+  let r=one(C[0],C[1],0.7,0.8); if(!r) r=one(C[2],C[3],1,1.5); if(!r) r={pl:0,pulling:false,pushing:false,p1:C[3]};
+  const p1=C[3]; const lift=ease((t-(p1-1.2))/0.8)*(1-io((t-(p1+1.6))/0.8));
+  const mode=r.pulling?1:(r.pushing?2:(r.pl>0.95?3:0));
+  return {...r,lift,mode};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,2.2,0.7,1.25],[0,-1.0,0.35,0.55],[0,-4.3,0.2,0.45],[0,0.45,0.6,0.8],[0,5.3,0.4,0.95],[0,-3.0,1.0,1.25]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=syrAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.3*Math.sin(t*0.9+i*1.7),k*0.1*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: plunger + stopper slide up/down, liquid fills/empties the barrel, cup level moves, air arrows push, squirt drops fall
+  const LIFT=1.75*R.lift; for(let i=0;i<5;i++) parts[i].position.y+=LIFT;
+  const dp=R.pl*TRAVEL; STOP.position.y=dp; ROD.position.y=dp;
+  const h=Math.max(0.001,dp); LIQB.scale.y=h; LIQB.position.y=SB+h/2; LIQB.visible=dp>0.02; LIQT.visible=dp>0.02;
+  const vol=dp*0.785/(Math.PI*CUPR*CUPR); const lv=LV0-vol; LIQC.scale.y=lv; LIQC.position.y=CUP0+lv/2;
+  const surf=CUP0+lv;
+  ARR.forEach((a,i)=>{a.visible=R.pulling&&R.lift<0.1; a.position.y=surf+0.75-0.25*((t*2.2+i*0.33)%1);});
+  const tipY=-4.5+LIFT;
+  DROPS.forEach((o,i)=>{const ts=R.p1+0.03+(i/DROPS.length)*0.7, a=t-ts; if(R.lift<0.5||a<0||a>0.6){o.visible=false;return;}
+    const h1=Math.sin(i*12.9898)*43758.5453, r1=h1-Math.floor(h1); const y=tipY-5.5*a-14*a*a;
+    if(y<surf){o.visible=false;return;} o.visible=true; o.position.set((r1-0.5)*0.12*(1+a*4),y,(r1-0.5)*0.1); const sc=0.6+r1*0.6; o.scale.set(sc,sc*(1+a*2),sc);});
+  LIGHT=(R.pushing&&R.lift>0.5)?Math.exp(-(t-R.p1)*2.5):0;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (barrel glass + cup glass get clearer)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.55);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.5));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera: during the cutaway, a closer front view of the whole syringe
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(0.12,0.08,inCut), lerp(lerp(-0.5+0.12*Math.sin(t*0.6),-0.3,exCam),-0.25,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(syringe|suck|needle|apart|barrel|measuring|hub|steel|hollow|secret|rubber|stopper|seals|seal|plunger|cup|liquid|air|pressure|pull|push|forces|tip|tight|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN, DOOR: LATCHED/OPEN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const m=st.R.mode; const S=[['PLUNGER: READY','#AAB5DD'],['LOW PRESSURE: FILLING','#3DF58A'],['PUSH: SQUIRT OUT','#3DE0FF'],['BARREL: FULL','#FFD23F']];
+    txt(S[m][0],W/2,1395,34,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[STOP,0.45,SB+0.3,0,'RUBBER SEAL',1],[LIQB,0.3,0.0,0.3,'LIQUID IN',0],[TIP,0,0.5,0,'HOLLOW NEEDLE',1],[cupG,-0.5,CUP0+0.9,0.3,'AIR PUSHES',0]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-70};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1200,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (SHLURP! when the liquid is sucked in, SQUIRT! when it shoots out); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0]+0.3,'SHLURP!',cupG,1.9,CUP0+2.6,0,'#3DF58A'],[C[2]+0.35,'SHLURP!',cupG,1.9,CUP0+2.6,0,'#3DF58A'],[C[3]+0.1,'SQUIRT!',parts[2],-2.0,-3.6,0,'#3DE0FF']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
