@@ -18,7 +18,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-12 XAy1_jbC0vo: Light switch (toggle) (IG https://www.instagram.com/reel/Dg2hE_VBnyz/)
 - DONE 2026-12-12 K2MXAneX90k: Door latch / doorknob (IG https://www.instagram.com/reel/Dg28eQ8gqCd/)
 - DONE 2026-12-13 C48VDTT3vrs: Bicycle bell (IG https://www.instagram.com/reel/Dg4BLOEToaY/)
-- Spray bottle trigger
+- DONE 2026-12-13 dcdVXdooyHs: Spray bottle trigger (IG https://www.instagram.com/reel/Dg4jbU6p5AO/)
 - Syringe
 - Mechanical pencil
 - Nail clipper
