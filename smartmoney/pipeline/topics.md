@@ -18,7 +18,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-13 qnXAYCd8NUQ: Photo booth (ep08)
 - DONE 2026-12-13 9uQFv1QLoaA: Shopping cart + locking wheels (ep09)
 - SKIPPED 2026-12-13 (parking meters already on channel): Parking garage gate + pay station
-- Arcade basketball hoop game
+- DONE 2026-12-14 Ym-19yl7JPI: Arcade basketball hoop game (ep10)
 - Slushie / frozen drink machine
 - Pinball machine
 - Shared e-scooter
