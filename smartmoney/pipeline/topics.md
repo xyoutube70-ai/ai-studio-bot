@@ -15,7 +15,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-12 W8lj99Jrarw: Soda fountain machine
 - DONE 2026-12-12 IQTSTvZgTLc: Starbucks-style espresso machine
 - DONE 2026-12-13 eeIEM7rvstw: Mall massage chair (ep07)
-- Photo booth
+- DONE 2026-12-13 qnXAYCd8NUQ: Photo booth (ep08)
 - Parking garage gate + pay station
 - Arcade basketball hoop game
 - Slushie / frozen drink machine
