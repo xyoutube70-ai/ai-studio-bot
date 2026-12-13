@@ -1,0 +1,257 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Mechanical pencil, tilted like it is writing (tip lower-left). Local y = pencil axis, tip down.
+// Press: cap + lead tube + clutch jaws move down; the brass ring rides along until it hits the stop, so the closed jaws push the lead out;
+// then the jaws slide out of the ring, spring open and let go. Release: spring pushes jaws back up, the rubber holder in the tip keeps the lead.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par,open)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,!!open),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const lathe=(P,seg,m,par,p0=0,pl=Math.PI*2)=>{const o=new THREE.Mesh(new THREE.LatheGeometry(P.map(([r,y])=>new THREE.Vector2(r,y)),seg,p0,pl),m); if(par) par.add(o); return o;};
+const TILT=-0.42; M.rotation.z=TILT; M.scale.setScalar(0.66);
+const TRAVEL=0.6, RSTOP=0.35, LB0=-5.85, LLEN=6.0;   // push travel, ring travel before it hits the stop (= lead out per click), lead bottom at start
+// 1 barrel: smoky see-through tube, dark rubber grip rings, silver clip + top band, orange accent band, inner spring seat
+const barG=new THREE.Group();
+{const gl=tm(0x7fa8d8,0.42), gr=tm(0x1d2540,0.85), sv=mat(0xcfd8e3), sv2=mat(0x9aa6b8), og=mat(0xff8a3d);
+ lathe([[0.7,-3.2],[0.82,-3.2],[0.86,-3.0],[0.86,3.85],[0.82,4.0],[0.7,4.0],[0.7,-3.2]],20,gl,barG);
+ for(let i=0;i<9;i++){const r=new THREE.Mesh(new THREE.TorusGeometry(0.87,0.07,4,16),gr); r.rotation.x=Math.PI/2; r.position.y=-2.95+i*0.22; barG.add(r);}
+ cylY(0.9,0.9,0.42,18,sv,0,3.72,0,barG,true).material=mat(0xcfd8e3,{side:THREE.DoubleSide});
+ box(0.12,2.5,0.34,sv,0.97,2.5,0,barG); box(0.22,0.3,0.38,sv2,1.0,1.28,0,barG); box(0.14,0.2,0.34,sv,0.92,3.7,0,barG);
+ noOl(cylY(0.875,0.875,0.12,18,og,0,-0.75,0,barG));
+ lathe([[0.26,-2.22],[0.7,-2.22],[0.7,-2.08],[0.26,-2.08],[0.26,-2.22]],16,mat(0x6b7690,{side:THREE.DoubleSide}),barG);}
+part('BARREL',barG,0,0.4,-2.4,0.3);
+// 2 lead: thin graphite stick
+const ldG=new THREE.Group(); const LEAD=new THREE.Group(); ldG.add(LEAD);
+{const gp=mat(0x4b5163), gp2=mat(0x2b2f3b);
+ cylY(0.1,0.1,LLEN,8,gp,0,LB0+LLEN/2,0,LEAD); const tp=cylY(0.07,0.1,0.08,8,gp2,0,LB0-0.03,0,LEAD); noOl(tp);}
+part('LEAD',ldG,0,-0.2,-0.9,0.5);
+// 3 clutch (orange key part): three split jaws on the lead tube, brass ring around their heads, spring collar on the tube
+const clG=new THREE.Group(); const CLM=new THREE.Group(); clG.add(CLM); const JAWS=[]; let RING, TUBE;
+{const og=mat(0xff8a3d,{side:THREE.DoubleSide}), og2=mat(0xc85a1c), br=mat(0xffd23f,{side:THREE.DoubleSide}), br2=mat(0xd9a21c);
+ const P=[[0.11,-3.05],[0.3,-3.05],[0.36,-2.98],[0.36,-2.74],[0.24,-2.6],[0.22,-2.3],[0.11,-2.3],[0.11,-3.05]];
+ for(let i=0;i<3;i++){const jg=new THREE.Group(); const a0=i*Math.PI*2/3+0.06; lathe(P,6,og,jg,a0,Math.PI*2/3-0.12); jg.userData.a=a0+Math.PI/3; CLM.add(jg); JAWS.push(jg);}
+ TUBE=cylY(0.19,0.19,6.2,12,tm(0xb8c2d0,0.92),0,0.8,0,CLM);
+ cylY(0.42,0.42,0.12,16,mat(0xb8c2d0),0,-0.4,0,CLM);
+ RING=new THREE.Group(); lathe([[0.36,-2.98],[0.45,-2.98],[0.45,-2.72],[0.36,-2.72],[0.36,-2.98]],16,br,RING); clG.add(RING);
+ const rb=noOl(new THREE.Mesh(new THREE.TorusGeometry(0.455,0.025,3,16),br2)); rb.rotation.x=Math.PI/2; rb.position.y=-2.85; RING.add(rb);}
+part('CLUTCH',clG,0,0.5,0.8,0.6);
+// 4 spring: steel coil between the barrel seat and the collar on the lead tube
+const spG=new THREE.Group(); const SPR=new THREE.Group(); SPR.position.y=-2.08; spG.add(SPR); const SPL=1.62;
+{const pts=[]; for(let i=0;i<=200;i++){const u=i/200, a=u*Math.PI*2*9; pts.push(new THREE.Vector3(Math.cos(a)*0.31,u,Math.sin(a)*0.31));}
+ const sp=noOl(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),400,0.03,5,false),mat(0xdfe6ee))); SPR.add(sp);
+ const sp2=noOl(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),400,0.055,5,false),new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide}))); SPR.add(sp2);}
+part('SPRING',spG,0,0.2,2.3,0.4);
+// 5 tip: silver cone + thin lead sleeve, with a small rubber holder inside that grips the lead
+const tipG=new THREE.Group(); let HOLD;
+{const sv=tm(0xd5dde8,0.95), sv2=mat(0x9aa6b8);
+ lathe([[0.11,-5.5],[0.14,-5.5],[0.14,-4.75],[0.2,-4.7],[0.66,-3.55],[0.82,-3.45],[0.82,-3.2],[0.7,-3.2],[0.7,-3.4],[0.12,-4.7],[0.11,-5.5]],16,sv,tipG);
+ for(let i=0;i<3;i++) noOl(cylY(0.835,0.835,0.03,16,sv2,0,-3.27-i*0.06,0,tipG));
+ HOLD=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.07,6,12),mat(0xe0475b)); HOLD.rotation.x=Math.PI/2; HOLD.position.y=-4.45; tipG.add(HOLD);}
+part('TIP',tipG,0,-1.6,1.9,0.5);
+// 6 push button: silver cap over a pink eraser
+const capG=new THREE.Group(); const CAP=new THREE.Group(); capG.add(CAP);
+{lathe([[0.001,4.35],[0.44,4.35],[0.44,4.3],[0.52,4.3],[0.5,4.98],[0.38,5.1],[0.001,5.1]],16,mat(0xcfd8e3,{side:THREE.DoubleSide}),CAP);
+ cylY(0.4,0.4,0.42,14,mat(0xff9fb8),0,4.12,0,CAP);
+ noOl(cylY(0.525,0.525,0.05,16,mat(0x9aa6b8),0,4.55,0,CAP));}
+part('PUSH BUTTON',capG,0,1.3,-0.9,0.5);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.035; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:21,D1:25,D2:20.5,F0:0.0,F1:0.4,F2:0.15};
+// OBJECT-SPECIFIC: pencil state. d = push depth 0..TRAVEL, adv = lead pushed out so far, mode for the state tag
+function pcAt(t){
+  const C=TL.clicks; const PR=[[C[0],0.2,C[0]+0.3,0.3],[C[1],0.2,C[1]+0.3,0.3],[C[2],3.2,C[3],1.2]];
+  let d=0,adv=0,mode=0,light=0,pressing=false;
+  PR.forEach(([p0,pd,r0,rd],i)=>{ const f=i<2?ease:io;
+    if(t>=p0){ adv+=Math.min(TRAVEL*f(Math.min(t,r0)-p0<pd?(Math.min(t,r0)-p0)/pd:1),RSTOP); light=Math.max(light,Math.exp(-(t-p0)*3)); }
+    if(t>=p0&&t<r0+rd+0.2){ if(t<r0){d=TRAVEL*f((t-p0)/pd); pressing=true; mode=d<RSTOP-0.01?1:2;} else {const k=io((t-r0)/rd); d=TRAVEL*(1-k); mode=k<1?3:0;} } });
+  return {d,adv,mode,light,pressing};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,0.4,0.9,1.3],[0,-5.6,0.2,0.4],[0,-2.75,0.5,0.6],[0,-1.3,0.5,0.6],[0,-4.2,0.8,0.8],[0,4.7,0.6,0.7]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=pcAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.3*Math.sin(t*0.9+i*1.7),k*0.08*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: cap + tube + jaws go down by d; ring rides along up to RSTOP; jaws spring open once they leave the ring; lead moves out by adv; spring squashes
+  const d=R.d; CLM.position.y=-d; CAP.position.y=-d; const rd=Math.min(d,RSTOP); RING.position.y=-rd;
+  const op=cl((d-RSTOP)/0.12); JAWS.forEach(j=>{const a=j.userData.a; j.position.set(Math.sin(a)*0.14*op,0,Math.cos(a)*0.14*op);});
+  LEAD.position.y=-R.adv;
+  SPR.scale.y=SPL-d; 
+  LIGHT=R.light;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (barrel, grip, tip and lead tube get clearer)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.62);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.5));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera: during the cutaway, a closer view centred on the clutch + tip
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(0.12,0.08,inCut), lerp(lerp(-0.45+0.12*Math.sin(t*0.6),-0.3,exCam),-0.2,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=lerp(0,-0.6,inCut);
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(pencil|mechanical|lead|apart|barrel|hollow|graphite|secret|clutch|jaws|grip|grab|spring|tip|button|press|rubber|click|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN, DOOR: LATCHED/OPEN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const m=st.R.mode; const S=[['LEAD: HELD','#AAB5DD'],['JAWS: GRIP + PUSH','#3DF58A'],['JAWS: OPEN','#FFD23F'],['SPRING: RESET','#3DE0FF']];
+    txt(S[m][0],W/2,1395,34,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[CLM,-0.36,-2.75,0.2,'CLUTCH JAWS',0],[RING,0.45,-2.85,0,'BRASS RING',1],[spG,0.31,-1.2,0,'SPRING',1],[tipG,-0.15,-4.45,0.1,'RUBBER HOLDER',0]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-70};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1200,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (CLICK! on each press, SNAP! when the jaws open, CLACK! on release); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0],'CLICK!',capG,1.5,5.3,0,'#FFD23F'],[C[1],'CLICK!',capG,1.5,5.3,0,'#FFD23F'],[C[2],'CLICK!',capG,1.5,5.3,0,'#FFD23F'],[C[2]+1.75,'SNAP!',clG,1.6,-2.6,0,'#3DF58A'],[C[3]+0.2,'CLACK!',capG,1.5,5.3,0,'#3DE0FF']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
