@@ -44,5 +44,11 @@ for p in tl.get('plop',[]):
 for a,b in tl.get('hiss',[]):
     s=int(a*SR); L=int((b-a)*SR); tt=np.arange(L)/SR; e=np.minimum(1,tt/0.4)*np.minimum(1,(L/SR-tt)/0.3)
     hp=rng.standard_normal(L); hp=hp-lp(hp,3); sfx[s:s+L]+=(hp*e*0.035)[:max(0,min(L,N-s))]
+# optional bell strikes (bicycle bell etc.): bright inharmonic partials with slow decay and a little beating
+for d in tl.get('dings',[]):
+    s=int(d*SR); L=int(2.2*SR); tt=np.arange(L)/SR
+    seg=sum(a*np.exp(-tt*k)*(np.sin(2*np.pi*f*tt)+0.6*np.sin(2*np.pi*(f*1.003)*tt)) for f,a,k in [(2150,0.30,2.2),(4300,0.10,4.0),(5930,0.08,5.0),(9100,0.03,8.0)])
+    seg+=rng.standard_normal(L)*np.exp(-tt*200)*0.15
+    sfx[s:s+L]+=seg[:max(0,min(L,N-s))]
 mix=voice*1.0+bed+sfx; mix/=max(1,np.abs(mix).max()/0.95)
 sf.write('mix.wav',mix[:int(tl['T']*SR)],SR)
