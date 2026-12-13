@@ -20,7 +20,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-13 C48VDTT3vrs: Bicycle bell (IG https://www.instagram.com/reel/Dg4BLOEToaY/)
 - DONE 2026-12-13 dcdVXdooyHs: Spray bottle trigger (IG https://www.instagram.com/reel/Dg4jbU6p5AO/)
 - DONE 2026-12-13 uwiuV0vZoFo: Syringe (IG https://www.instagram.com/reel/Dg5F8R0hSjC/)
-- Mechanical pencil
+- DONE 2026-12-13 sQAb7LarFoE: Mechanical pencil (IG https://www.instagram.com/reel/Dg5hJkIJzKm/)
 - Nail clipper
 - Scissor car jack
 - Faucet cartridge valve
