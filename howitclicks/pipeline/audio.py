@@ -50,5 +50,9 @@ for d in tl.get('dings',[]):
     seg=sum(a*np.exp(-tt*k)*(np.sin(2*np.pi*f*tt)+0.6*np.sin(2*np.pi*(f*1.003)*tt)) for f,a,k in [(2150,0.30,2.2),(4300,0.10,4.0),(5930,0.08,5.0),(9100,0.03,8.0)])
     seg+=rng.standard_normal(L)*np.exp(-tt*200)*0.15
     sfx[s:s+L]+=seg[:max(0,min(L,N-s))]
+# optional spray bursts (spray bottle etc.): bright high-passed noise, fast attack, ~0.7 s decay
+for p in tl.get('spray',[]):
+    s=int(p*SR); L=int(0.8*SR); tt=np.arange(L)/SR; e=np.minimum(1,tt/0.02)*np.exp(-np.maximum(0,tt-0.15)*5)
+    hp=rng.standard_normal(L); hp=hp-lp(hp,4); sfx[s:s+L]+=(hp*e*0.16)[:max(0,min(L,N-s))]
 mix=voice*1.0+bed+sfx; mix/=max(1,np.abs(mix).max()/0.95)
 sf.write('mix.wav',mix[:int(tl['T']*SR)],SR)
