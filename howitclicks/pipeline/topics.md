@@ -21,7 +21,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-13 dcdVXdooyHs: Spray bottle trigger (IG https://www.instagram.com/reel/Dg4jbU6p5AO/)
 - DONE 2026-12-13 uwiuV0vZoFo: Syringe (IG https://www.instagram.com/reel/Dg5F8R0hSjC/)
 - DONE 2026-12-13 sQAb7LarFoE: Mechanical pencil (IG https://www.instagram.com/reel/Dg5hJkIJzKm/)
-- Nail clipper
+- DONE 2026-12-18 fv-ASL_pV20: Nail clipper (IG https://www.instagram.com/reel/DhFbe4RPOES/)
 - Scissor car jack
 - Faucet cartridge valve
 - Pop-up toaster
