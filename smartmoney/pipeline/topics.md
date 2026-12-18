@@ -20,7 +20,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - SKIPPED 2026-12-13 (parking meters already on channel): Parking garage gate + pay station
 - DONE 2026-12-14 Ym-19yl7JPI: Arcade basketball hoop game (ep10)
 - DONE 2026-12-18 zmjHhErTH7U: Slushie / frozen drink machine (ep11)
-- Pinball machine
+- DONE 2026-12-18 gyHxGI_HaHs: Pinball machine (ep12)
 - Shared e-scooter
 - Lottery ticket terminal
 - Hotel minibar (sensors + markup)
