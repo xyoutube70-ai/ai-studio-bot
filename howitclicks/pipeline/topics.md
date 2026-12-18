@@ -22,7 +22,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-13 uwiuV0vZoFo: Syringe (IG https://www.instagram.com/reel/Dg5F8R0hSjC/)
 - DONE 2026-12-13 sQAb7LarFoE: Mechanical pencil (IG https://www.instagram.com/reel/Dg5hJkIJzKm/)
 - DONE 2026-12-18 fv-ASL_pV20: Nail clipper (IG https://www.instagram.com/reel/DhFbe4RPOES/)
-- Scissor car jack
+- DONE 2026-12-18 GH8O7d62bDY: Scissor car jack (IG https://www.instagram.com/reel/DhF93ZPRRJW/)
 - Faucet cartridge valve
 - Pop-up toaster
 - Mechanical keyboard switch
