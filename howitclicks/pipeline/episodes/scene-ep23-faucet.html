@@ -1,0 +1,290 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Single-lever kitchen faucet with a ceramic disc cartridge, 3/4 view. Local x = toward the spout, y = up.
+// Hot and cold water come up from two hoses and wait under a FIXED ceramic disc (3 holes: hot, cold, out).
+// The lever moves a second (MOVING) ceramic disc on top: lifting slides it so its mixing slot joins the inlet holes to the
+// outlet hole (water flows out the spout); swinging turns it so it uncovers more of the hot or the cold hole.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylZ=(r,h,seg,m,x,y,z,par)=>{const o=cylY(r,r,h,seg,m,x,y,z,par); o.rotation.x=Math.PI/2; return o;};
+const cylX=(r,h,seg,m,x,y,z,par)=>{const o=cylY(r,r,h,seg,m,x,y,z,par); o.rotation.z=Math.PI/2; return o;};
+M.scale.setScalar(0.9); M.position.set(-0.95,0.1,0);
+const HX=-0.3, HZ=0.34, OX=0.42, YD=0.27, YM=0.45, YP=1.92;   // inlet holes (x, ±z), outlet hole x, fixed/moving disc y, lever pivot y
+// 1 body: chrome column + deck plate + spout + aerator, with the red (hot) and blue (cold) hoses underneath
+const bdG=new THREE.Group();
+{const ch=tm(0xc9d3e0,0.98), ch2=mat(0xe6ecf4), dk=mat(0x3e4658), nut=mat(0x9aa6b8);
+ cylY(1.1,1.2,0.2,24,ch2,0,-2.6,0,bdG);
+ cylY(0.8,0.9,3.4,24,ch,0,-0.8,0,bdG);
+ cylY(0.88,0.88,0.12,24,ch2,0,-2.42,0,bdG);
+ const sp=cylY(0.24,0.31,2.3,14,ch,1.95,-0.35,0,bdG); sp.rotation.z=Math.PI/2+0.06;
+ cylY(0.33,0.33,0.34,14,ch2,0.86,-0.4,0,bdG).rotation.z=Math.PI/2;
+ cylY(0.25,0.25,0.62,14,ch,3.08,-0.6,0,bdG);
+ cylY(0.27,0.27,0.14,14,dk,3.08,-0.97,0,bdG);
+ noOl(cylY(0.2,0.2,0.02,10,mat(0x59647a),3.08,-1.05,0,bdG));
+ [[1,0xd8343f],[-1,0x2f7fe0]].forEach(([s,c])=>{const hm=mat(c); cylY(0.13,0.13,0.8,10,hm,HX,-3.08,s*HZ,bdG); cylY(0.2,0.2,0.22,6,nut,HX,-3.55,s*HZ,bdG); cylY(0.09,0.09,0.25,8,nut,HX,-2.75,s*HZ,bdG);});}
+part('FAUCET BODY',bdG,0,-1.3,-0.5,0.2);
+// 2 fixed ceramic disc with its three holes (hot, cold, out)
+const fdG=new THREE.Group(); const FD=new THREE.Group(); fdG.add(FD);
+{const ce=mat(0xf1f3f8), hot=mat(0xff4d4d), cold=mat(0x3da2ff), out=mat(0x1d2230);
+ cylY(0.68,0.68,0.14,24,ce,0,YD,0,FD);
+ noOl(cylY(0.15,0.15,0.02,10,hot,HX,YD+0.075,-HZ*-1,FD)); noOl(cylY(0.15,0.15,0.02,10,cold,HX,YD+0.075,-HZ,FD));
+ noOl(box(0.26,0.02,0.4,out,OX,YD+0.075,0,FD));
+ [-1,1].forEach(s=>{noOl(box(0.12,0.1,0.12,mat(0xffd23f),s*0.47,YD-0.02,0.47,FD));});}
+part('FIXED DISC',fdG,0,1.0,1.7,0.4);
+// 3 moving ceramic disc (orange key part) with its mixing slot underneath
+const mdG=new THREE.Group(); const MD=new THREE.Group(); MD.position.set(0,YM,0); mdG.add(MD);
+{const og=mat(0xff8a3d), og2=mat(0xc85a1c), dk=mat(0x1d2230);
+ cylY(0.6,0.6,0.14,24,og,0,0,0,MD);
+ noOl(box(0.85,0.02,0.56,dk,0.05,0.075,0,MD));
+ box(0.34,0.18,0.5,og2,0.05,0.15,0,MD);}
+part('MOVING DISC',mdG,0,1.9,-1.7,0.4);
+// 4 cartridge: plastic housing that holds both discs, brass stem that the lever moves
+const ctG=new THREE.Group(); const STY=new THREE.Group(); STY.position.set(0,YM+0.25,0); const STZ=new THREE.Group(); STY.add(STZ);
+{const pl=tm(0x8d98ab,0.96), pl2=mat(0x59647a), br=mat(0xd9a21c), ye=mat(0xffd23f);
+ cylY(0.74,0.74,1.0,18,pl,0,0.72,0,ctG);
+ cylY(0.46,0.52,0.4,14,pl2,0,1.38,0,ctG);
+ [-1,1].forEach(s=>{noOl(box(0.14,0.3,0.12,ye,s*0.68,0.45,0,ctG));});
+ ctG.add(STY); cylY(0.1,0.12,1.35,8,br,0,0.68,0,STZ); box(0.3,0.16,0.3,br,0,0.02,0,STZ);}
+part('CARTRIDGE',ctG,0,2.45,1.6,0.4);
+// 5 cap: chrome bonnet that screws on top and keeps the cartridge pressed down
+const cpG=new THREE.Group();
+{const ch=tm(0xc9d3e0,0.98), ch2=mat(0xe6ecf4);
+ cylY(0.84,0.92,0.62,24,ch,0,1.18,0,cpG);
+ cylY(0.52,0.8,0.22,24,ch,0,1.6,0,cpG);
+ cylY(0.93,0.93,0.06,24,ch2,0,0.9,0,cpG);}
+part('CAP',cpG,0,3.2,-1.5,0.4);
+// 6 handle: lever on a pivot hub, red/blue mark on top
+const hlG=new THREE.Group(); const HY=new THREE.Group(); HY.position.set(0,YP,0); const HL=new THREE.Group(); HY.add(HL); hlG.add(HY);
+{const ch=mat(0xdfe6ef), dk=mat(0x3e4658);
+ box(0.72,0.44,0.62,ch,0,0.06,0,HL);
+ const a=box(2.15,0.2,0.4,ch,1.3,0.2,0,HL); a.rotation.z=0.13;
+ cylX(0.14,0.3,10,ch,2.38,0.33,0,HL);
+ noOl(box(0.22,0.03,0.16,mat(0xff4d4d),0.05,0.295,-0.16,HL)); noOl(box(0.22,0.03,0.16,mat(0x3da2ff),0.05,0.295,0.16,HL));
+ cylY(0.07,0.07,0.1,8,dk,-0.25,0.3,0,HL);}
+part('HANDLE',hlG,0,3.9,0.6,0.4);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.035; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// water (not a part): inlet columns under the fixed disc, outlet path to the spout, droplets out of the aerator
+const WAT=new THREE.Group(); M.add(WAT); const wm=c=>new THREE.MeshBasicMaterial({color:c,transparent:true,depthWrite:false});
+const wHot=wm(0xff5a4d), wCold=wm(0x3da2ff), wOut=wm(0x7fd0ff), wDrop=wm(0x9fe0ff);
+[[1,wHot],[-1,wCold]].forEach(([s,m])=>box(0.16,2.5,0.16,m,HX,YD-1.3,s*HZ,WAT));
+const OUT=new THREE.Group(); WAT.add(OUT);
+box(0.18,YD+0.42,0.18,wOut,OX,(YD-0.42)/2,0,OUT); box(2.56,0.16,0.16,wOut,1.8,-0.38,0,OUT); box(0.16,0.6,0.16,wOut,3.08,-0.66,0,OUT);
+const DROPS=[]; for(let i=0;i<16;i++){const d=box(0.12,0.2,0.12,wDrop,3.08,-1.2,0,M); DROPS.push(d);}
+const SPL=[]; for(let i=0;i<6;i++){SPL.push(box(0.09,0.09,0.09,wDrop,3.08,-2.6,0,M));}
+// pose the faucet: lift 0..1 (lever up), swing -1 (hot) .. +1 (cold)
+function setFaucet(lift,swing){
+ HY.rotation.y=-swing*0.5; HL.rotation.z=lift*0.42;
+ STY.rotation.y=-swing*0.5; STZ.rotation.z=lift*0.42;
+ MD.position.x=-0.16+lift*0.2; MD.rotation.y=-swing*0.5;}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:20,D1:31,D2:19.5,F0:0.15,F1:1.5,F2:0.25};
+// OBJECT-SPECIFIC: faucet state. lift 0..1 (water flow), swing -1 hot .. +1 cold, mode for the state tag
+function valveAt(t){
+  const C=TL.clicks; let lift=0,swing=0;
+  if(t>=C[0]&&t<C[1]) lift=0.7*ease((t-C[0])/0.3);
+  else if(t>=C[1]&&t<C[2]) lift=0.7*(1-ease((t-C[1])/0.3));
+  else if(t>=C[2]&&t<C[5]) lift=ease((t-C[2])/0.45);
+  else if(t>=C[5]) lift=1-ease((t-C[5])/0.35);
+  if(t>=C[3]&&t<C[4]) swing=-io((t-C[3])/0.55);
+  else if(t>=C[4]&&t<C[5]+0.5) swing=lerp(-1,1,io((t-C[4])/0.7));
+  else if(t>=C[5]+0.5) swing=1-io((t-C[5]-0.5)/0.7);
+  const hot=0.5-0.5*swing;
+  let mode=0; if(lift>0.08) mode=hot>0.75?2:hot<0.25?3:1;
+  return {lift,swing,hot,mode};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,-1.4,0,2.0],[0,YD,0,0.85],[0,YM,0,0.85],[0,0.8,0,1.0],[0,1.3,0,1.1],[1.0,YP+0.2,0,1.5]];
+const _c=new THREE.Color();
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=valveAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(k*0.25*Math.sin(t*0.8+i*1.3),k*0.2*Math.sin(t*0.9+i*1.7),k*0.06*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: the lever lifts/swings, the stem follows, the moving disc slides/turns; water shows inside and pours out
+  setFaucet(R.lift,R.swing);
+  const assembled=t<e0+0.05||t>TL.snaps[5]+0.3;
+  const cw=cl((t-c0-0.2)/0.5)*cl((c1-0.1-t)/0.4);
+  WAT.visible=cw>0.01; wHot.opacity=cw*0.9*(0.55+0.45*R.hot*R.lift+0.0); wCold.opacity=cw*0.9*(0.55+0.45*(1-R.hot)*R.lift);
+  OUT.visible=R.lift>0.05; _c.setHex(0x3da2ff).lerp(new THREE.Color(0xff5a4d),R.hot); wOut.color.copy(_c).lerp(new THREE.Color(0xffffff),0.25); wOut.opacity=cw*0.95*cl(R.lift*2);
+  const fl=assembled?R.lift:0; wDrop.color.copy(_c).lerp(new THREE.Color(0xffffff),0.45); wDrop.opacity=cl(fl*3);
+  DROPS.forEach((d,i)=>{const ph=(t*2.6+i/DROPS.length)%1; d.visible=fl>0.05; d.position.set(3.08+0.05*Math.sin(i*2.3+t*9),-1.15-ph*1.45,0.04*Math.cos(i*1.7)); d.scale.set(0.6+0.6*fl,1,0.6+0.6*fl);});
+  SPL.forEach((d,i)=>{const ph=(t*3.1+i/SPL.length)%1, a=i/SPL.length*Math.PI*2; d.visible=fl>0.05&&ph<0.7; d.position.set(3.08+Math.cos(a)*ph*0.55,-2.6+Math.sin(ph*Math.PI)*0.3,Math.sin(a)*ph*0.4);});
+  LIGHT=0.35*fl*R.hot;
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (chrome body, cap and cartridge housing get see-through so the discs and the water show)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.72);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.5));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera: during the cutaway, a little more from above so the disc faces show
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(lerp(0.3,0.36,exCam),0.42,inCut), lerp(lerp(-0.55+0.1*Math.sin(t*0.6),-0.45,exCam),-0.35,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(hot|cold|water|handle|ceramic|disc|discs|secret|holes|flat|seals|lift|pipes|cartridge|cap|body|slides|apart|comments|next|control)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN, DOOR: LATCHED/OPEN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const m=st.R.mode; const S=[['WATER: OFF','#AAB5DD'],['WATER: WARM','#FFD23F'],['WATER: HOT','#FF6B5A'],['WATER: COLD','#3DE0FF']];
+    txt(S[m][0],W/2,1395,34,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[MD,0.6,0.08,0.3,'MOVING DISC',1],[FD,-0.6,YD,0.5,'FIXED DISC',0],[WAT,HX,-1.6,HZ,'HOT IN',0],[WAT,HX,-1.9,-HZ,'COLD IN',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:right?py+90:py-150};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1220,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (FLIP! on the hook lever lift, SPLASH! when the water starts, HOT!/COLD! on the swings, STOP! on the push down); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0]+0.1,'FLIP!',HL,2.3,0.9,0,'#FFD23F'],[C[2]+0.35,'SPLASH!',bdG,3.1,-1.6,0,'#7FD0FF'],[C[3]+0.3,'HOT!',HL,2.2,1.0,0,'#FF6B5A'],[C[4]+0.4,'COLD!',HL,2.2,1.0,0,'#3DE0FF'],[C[5]+0.15,'STOP!',HL,2.0,0.9,0,'#FFFFFF']];
+  TL.snaps.forEach((sn2,i)=>{const b=parts[i].userData.b; P.push([sn2,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
