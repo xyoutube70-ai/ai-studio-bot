@@ -24,7 +24,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-18 fv-ASL_pV20: Nail clipper (IG https://www.instagram.com/reel/DhFbe4RPOES/)
 - DONE 2026-12-18 GH8O7d62bDY: Scissor car jack (IG https://www.instagram.com/reel/DhF93ZPRRJW/)
 - DONE 2026-12-18 8iTxibswvRE: Faucet cartridge valve (IG https://www.instagram.com/reel/DhGZPieOHkf/)
-- Pop-up toaster
+- DONE 2026-12-19 8g51u1RpgT4: Pop-up toaster (IG https://www.instagram.com/reel/DhHeE4gJBgF/)
 - Mechanical keyboard switch
 - Gumball machine
 - Pepper grinder
