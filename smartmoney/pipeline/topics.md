@@ -7,7 +7,7 @@ airplane toilets, highway toll readers, laundromat washers, vending machine mark
 ALSO ALREADY ON THE CHANNEL (2026-12-08..11, never repeat, not even with a new angle): gas pumps (made 7 times already!), toll gantries / E-ZPass (6 times), car washes (3), corner-store / bodega ATMs (3), Coinstar (2), self-checkout (2), laundromat washer running cost, vending machine fake-coin detection, airport baggage maze, EV fast chargers.
 
 ALSO ALREADY ON THE CHANNEL (checked 2026-12-18, never repeat, not even with a new angle): ATMs of ANY kind (5 videos: dispenser, corner store, bodega, fees), TSA / airport bag scanners, red light cameras, parking meters (2), ice kiosks / ice vending (2), arcade games, pinball, slushie machines, soda fountains, espresso machines, popcorn machines, USPS mail sorting, shopping carts, photo booths, massage chairs.
-HARD BAN LIST (skip any topic whose machine/business contains one of these words): atm, cash machine, gas, fuel, pump, toll, e-zpass, gantry, car wash, coinstar, coin, self-checkout, checkout, laundromat, washer, vending, ice, parking, ev charger, charger, baggage, luggage, tsa, scanner, red light, camera, arcade, pinball, slushie, soda, espresso, coffee, popcorn, photo booth, massage chair, shopping cart, mail, usps.
+HARD BAN LIST (skip any topic whose machine/business contains one of these words): atm, cash machine, gas, fuel, pump, toll, e-zpass, gantry, car wash, coinstar, coin, self-checkout, checkout, laundromat, washer, vending, ice, parking, ev charger, charger, baggage, luggage, tsa, scanner, red light, camera, arcade, pinball, slushie, soda, espresso, coffee, popcorn, photo booth, massage chair, shopping cart, mail, usps, scooter.
 
 RULE: before picking, compare the topic with the titles of the channel's last 50 uploads. If the same machine or business is already there, skip it and take the next one. Always mark the topic DONE here right after uploading and push it, so the next run sees it.
 
@@ -25,7 +25,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-18 zmjHhErTH7U: Slushie / frozen drink machine (ep11)
 - DONE 2026-12-18 gyHxGI_HaHs: Pinball machine (ep12)
 - DONE 2026-12-18 KOOnh-cw_Ag: ATM dispenser (REPEAT by mistake, ATMs are now banned)
-- Shared e-scooter (PENDING UPLOAD 2026-12-19: smartmoney/ep14-e-scooter.mp4 is rendered; upload that file, do not re-render. Title: "How a $550 Shared Scooter Makes Money $1 at a Time #shorts")
+- DONE 2026-12-19 GIX1MxPHk9Q: Shared e-scooter (ep14)
 - Lottery ticket terminal
 - Hotel minibar (sensors + markup)
 - SKIPPED 2026-12-18 (TSA scanner already on channel): Airport security scanner
