@@ -25,7 +25,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-18 zmjHhErTH7U: Slushie / frozen drink machine (ep11)
 - DONE 2026-12-18 gyHxGI_HaHs: Pinball machine (ep12)
 - DONE 2026-12-18 KOOnh-cw_Ag: ATM dispenser (REPEAT by mistake, ATMs are now banned)
-- Shared e-scooter
+- Shared e-scooter (PENDING UPLOAD 2026-12-19: smartmoney/ep14-e-scooter.mp4 is rendered; upload that file, do not re-render. Title: "How a $550 Shared Scooter Makes Money $1 at a Time #shorts")
 - Lottery ticket terminal
 - Hotel minibar (sensors + markup)
 - SKIPPED 2026-12-18 (TSA scanner already on channel): Airport security scanner
