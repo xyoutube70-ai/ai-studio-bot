@@ -1,0 +1,280 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Desk tape dispenser, 3/4 view. x = back(-) to nose(+), y = up, z = toward the front.
+// The roll sits on a free-spinning hub. Tape runs from the top of the roll forward to a row of steel teeth at the nose.
+// Pulling the tape spins the roll; tugging it down over the teeth pokes holes and tears it. The cut end rests on the pad, ready.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylZ=(r,h,seg,m,x,y,z,par,open=false)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg,1,open),m); o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const ext=(pts,depth,m,z,par)=>{const s=new THREE.Shape(pts.map(([x,y])=>new THREE.Vector2(x,y))); const o=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}),m); o.position.z=z; if(par) par.add(o); return o;};
+const ringZ=(r0,r1,m,z,par)=>{const o=new THREE.Mesh(new THREE.RingGeometry(r0,r1,20),m); o.position.z=z; if(par) par.add(o); return o;};
+M.scale.setScalar(0.97); M.position.set(-0.6,-0.1,0);
+const CX=-1.0, CY=0.78, RR=1.22, RCORE=0.8, BTX=3.0, BTY=0.78, WZ=0.78;   // roll centre, roll outer/core radius, blade tip, inner wall z
+// 1 base: snail-shaped body (see-through in the cutaway): two side walls + a solid nose block
+const bsG=new THREE.Group();
+{const rd=tm(0xe04a5a,0.98), rd2=tm(0xa8323f,0.98);
+ const ear=[]; for(let k=0;k<=10;k++){const a=-0.25+k/10*(Math.PI+0.5); ear.push([CX+0.45*Math.cos(a),CY+0.45*Math.sin(a)]);}
+ const wall=[[-2.5,-1.0],[2.65,-1.0],[2.85,-0.75],[2.95,0.42],[2.75,0.6],[1.7,0.28],[0.6,-0.05],[-0.3,0.02],[-0.52,0.32],...ear,[-1.5,0.32],[-2.25,0.05],[-2.62,-0.4]];
+ [WZ,-WZ-0.22].forEach(z=>ext(wall,0.22,rd,z,bsG));
+ ext([[-2.4,-1.0],[2.7,-1.0],[2.85,0.42],[2.7,0.56],[1.7,0.22],[0.55,-0.25],[-0.1,-0.5],[-2.3,-0.5]],2*WZ,rd2,-WZ,bsG);
+ [WZ+0.225,-WZ-0.225].forEach(z=>{const r=noOl(ringZ(0.26,0.36,mat(0xffd23f),z,bsG)); r.position.x=CX; r.position.y=CY; if(z<0) r.rotation.y=Math.PI;});}
+part('BASE',bsG,0,-1.6,0,-0.3);
+// 2 heavy steel weight + rubber feet, hidden inside the base floor
+const wtG=new THREE.Group();
+{const st=mat(0x8d97a8), st2=mat(0x5d6679), rb=mat(0x262a33);
+ box(3.9,0.32,1.3,st,0.15,-0.78,0,wtG); box(1.2,0.5,1.3,st,2.0,-0.5,0,wtG);
+ [[-1.4,0.4],[-1.4,-0.4],[0.6,0.4],[0.6,-0.4],[2.0,0]].forEach(([x,z])=>noOl(cylY(0.07,0.07,0.04,6,st2,x,-0.6,z,wtG)));
+ [[-2.1,0.55],[-2.1,-0.55],[2.35,0.55],[2.35,-0.55]].forEach(([x,z])=>cylY(0.2,0.22,0.12,8,rb,x,-1.07,z,wtG));}
+part('WEIGHT + FEET',wtG,0,-3.0,0.2,0.3);
+// 3 hub: orange spoked wheel on a steel axle (the axle ends sit in the base's ears)
+const hbG=new THREE.Group(); const HUB=new THREE.Group(); HUB.position.set(CX,CY,0); hbG.add(HUB);
+{const og=mat(0xff8a3d), og2=mat(0xc9581c), st=mat(0xdfe5ee), ye=mat(0xffd23f);
+ cylZ(RCORE-0.04,1.0,16,og,0,0,0,HUB,true); cylZ(0.2,1.1,8,og2,0,0,0,HUB);
+ for(let k=0;k<5;k++){const a=k/5*Math.PI*2; [0.42,-0.42].forEach(z=>{const s=box(0.12,RCORE-0.2,0.1,og,0.42*Math.cos(a)*0+((RCORE-0.2)/2+0.12)*Math.cos(a),((RCORE-0.2)/2+0.12)*Math.sin(a),z,HUB); s.rotation.z=a-Math.PI/2;});}
+ for(let k=0;k<8;k++){const a=k/8*Math.PI*2; noOl(box(0.08,0.06,1.0,og2,(RCORE-0.02)*Math.cos(a),(RCORE-0.02)*Math.sin(a),0,HUB)).rotation.z=a;}
+ cylZ(0.09,2.0,6,st,0,0,0,HUB); [1,-1].forEach(s=>{const c=cylZ(0.16,0.1,6,ye,0,0,s*1.03,HUB); noOl(box(0.22,0.05,0.02,mat(0x070b18),0,0,s*1.09,HUB));});}
+part('HUB',hbG,0,1.4,-0.9,0.2);
+// 4 tape roll: cardboard core + clear tape wound on it (a white seam line shows it turning)
+const rlG=new THREE.Group(); const ROLL=new THREE.Group(); ROLL.position.set(CX,CY,0); rlG.add(ROLL);
+{const tp=mat(0xb8e6ff,{side:THREE.DoubleSide}), tp2=mat(0x8cc8ee,{side:THREE.DoubleSide}), cb=mat(0xc89a5c,{side:THREE.DoubleSide}), cb2=mat(0x9c7140,{side:THREE.DoubleSide});
+ cylZ(RR,0.95,22,tp,0,0,0,ROLL,true); cylZ(RCORE+0.08,0.97,18,cb,0,0,0,ROLL,true); cylZ(RCORE,0.97,18,cb2,0,0,0,ROLL,true);
+ [0.475,-0.475].forEach(z=>{noOl(ringZ(RCORE+0.08,RR,tp2,z,ROLL)); noOl(ringZ(RCORE,RCORE+0.08,cb,z*1.02,ROLL)); [0.95,1.07].forEach(r=>noOl(ringZ(r,r+0.025,mat(0xe6f6ff),z*1.01,ROLL)));});
+ const seam=noOl(box(0.05,0.035,0.97,mat(0xffffff),0,RR+0.01,0,ROLL));}
+part('TAPE ROLL',rlG,0,2.6,0.9,0.2);
+// 5 rest pad: yellow ledge just behind the teeth where the cut end of the tape sticks and waits
+const rpG=new THREE.Group();
+{const ye=mat(0xffd23f), ye2=mat(0xc99a1c);
+ const pd=box(0.62,0.1,1.32,ye,2.5,0.6,0,rpG); pd.rotation.z=0.16; for(let k=0;k<4;k++) noOl(box(0.05,0.02,1.2,ye2,2.3+k*0.13,0.64+k*0.02,0,rpG)).rotation.z=0.16;}
+part('REST PAD',rpG,0,1.6,0.6,0.3);
+// 6 serrated steel blade: a bent plate with a row of sharp teeth at the nose
+const blG=new THREE.Group();
+{const st=mat(0xdfe5ee,{side:THREE.DoubleSide}), st2=mat(0x9aa6b8), ye=mat(0xffd23f);
+ const pl=box(0.08,0.62,1.42,st2,2.93,0.3,0,blG); pl.rotation.z=-0.1;
+ for(let k=0;k<14;k++){const z=-0.65+k*0.1; const t=new THREE.Mesh(new THREE.ConeGeometry(0.06,0.2,4),st); t.position.set(BTX,BTY-0.02,z); t.rotation.z=-0.35; blG.add(t); t.userData.th=0.02;}
+ [0.45,-0.45].forEach(z=>noOl(cylZ(0.06,0.04,6,ye,2.99,0.25,0,blG)).position.z=z);}
+part('STEEL TEETH',blG,0,2.0,-0.9,0.3);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=o.userData.th??0.045; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// moving tape that is not a part: the run from the roll to the teeth, the free end you pull, and the torn-off piece
+const tapeM=new THREE.MeshToonMaterial({color:0xc9eeff,gradientMap:grad,transparent:true,opacity:0.88,side:THREE.DoubleSide});
+const tapeOl=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide});
+const mkStrip=()=>{const G=new THREE.Group(); const s=new THREE.Mesh(new THREE.BoxGeometry(1,0.03,0.9),tapeM); s.position.x=0.5; G.add(s); const o=new THREE.Mesh(s.geometry,tapeOl); o.scale.set(1.0,2.6,1.07); s.add(o); M.add(G); G.userData.s=s; return G;};
+const RUN=mkStrip(), FREE=mkStrip(), PIECE=mkStrip();
+const _d=Math.hypot(BTX-CX,BTY+0.05-CY), _a=Math.atan2(BTY+0.05-CY,BTX-CX)+Math.acos(RR/_d); const TPX=CX+RR*Math.cos(_a), TPY=CY+RR*Math.sin(_a);
+RUN.position.set(TPX,TPY,0); RUN.rotation.z=Math.atan2(BTY+0.05-TPY,BTX-TPX); RUN.scale.x=Math.hypot(BTX-TPX,BTY+0.05-TPY);
+FREE.position.set(BTX,BTY+0.05,0);
+const FINGER=new THREE.Group(); M.add(FINGER);
+{const sk=mat(0xf2b48a), sk2=mat(0xd08a62); box(0.55,0.5,0.95,sk,0.1,0,0,FINGER); box(0.3,0.42,0.85,sk2,0.45,0,0,FINGER);
+ const fm=[]; FINGER.traverse(o=>{if(o.isMesh) fm.push(o);}); fm.forEach(o=>{{const h=new THREE.Mesh(o.geometry,new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide})); h.scale.set(1.12,1.14,1.08); o.add(h);}});}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:17,D1:26,D2:16.5,F0:0.6,F1:0.75,F2:0.55};
+// OBJECT-SPECIFIC: tape dispenser state. pulled = total tape pulled (spins the roll), Lf = free end length, tear = 0..1 pull-down over the teeth
+function tapeAt(t){
+  const C=TL.clicks; const P1=[C[0]-0.15,C[1]-0.35], T1=[C[1]-0.35,C[1]], P2=[C[2]-0.1,Math.min(C[2]+1.8,C[3]-0.6)], T2=[C[3]-0.4,C[3]];
+  const g1=io((t-P1[0])/(P1[1]-P1[0])), g2=io((t-P2[0])/(P2[1]-P2[0]));
+  const pulled=1.0*g1+1.0*g2;
+  const STUB=0.35; let Lf=STUB, tear=0, cutAge=99, hold=false, Lp=STUB+1.0;
+  if(t<C[1]){Lf=STUB+1.0*g1; tear=io((t-T1[0])/(T1[1]-T1[0])); hold=t>P1[0]-0.25;}
+  else if(t<C[2]-0.1){cutAge=t-C[1];}
+  else if(t<C[3]){Lf=STUB+1.0*g2; tear=io((t-T2[0])/(T2[1]-T2[0])); hold=t>P2[0]-0.25;}
+  else cutAge=t-C[3];
+  const pulling=(t>P1[0]&&t<P1[1])||(t>P2[0]&&t<P2[1]);
+  const mode= t<P2[0]? 0 : t<P2[1]? 1 : t<C[3]? 2 : 3;
+  return {pulled,Lf,tear,cutAge,hold,pulling,mode,Lp};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0.2,-0.3,0,3.0],[0.2,-0.8,0,2.2],[CX,CY,0,0.9],[CX,CY,0,1.4],[2.5,0.6,0,0.6],[3.0,0.6,0,0.7]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=tapeAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(k*0.2*Math.sin(t*0.8+i*1.3),k*0.25*Math.sin(t*0.9+i*1.7),k*0.06*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: pulling spins roll + hub; the free end bends down over the teeth and tears; the hand carries the piece away; the stub waits on the pad
+  const ang=-(R.pulled+0.0)/RR - t*0.0; ROLL.rotation.z=ang; HUB.rotation.z=ang;
+  const assembled=t<TL.explode[0]+0.02||t>TL.snaps[5]+0.3;
+  [RUN,FREE].forEach(o=>o.visible=assembled);
+  const th=-0.25-R.tear*0.6; FREE.rotation.z=th; FREE.scale.x=R.Lf;
+  const tipX=BTX+R.Lf*Math.cos(th), tipY=BTY+0.05+R.Lf*Math.sin(th);
+  PIECE.visible=assembled&&R.cutAge<0.6; FINGER.visible=assembled&&(R.hold||R.cutAge<0.6);
+  if(R.cutAge<0.6){ const a=R.cutAge, L=R.Lp-0.35, th2=-0.25-0.6; const dx=0.35*Math.cos(th2)+1.2*a, dy=0.35*Math.sin(th2)+0.4*a-0.6*a*a;
+    PIECE.position.set(BTX+dx,BTY+0.05+dy,0); PIECE.rotation.z=th2+1.2*a; PIECE.scale.x=L;
+    FINGER.position.set(PIECE.position.x+L*Math.cos(PIECE.rotation.z),PIECE.position.y+L*Math.sin(PIECE.rotation.z),0); FINGER.rotation.z=PIECE.rotation.z; }
+  else { FINGER.position.set(tipX,tipY,0); FINGER.rotation.z=th; }
+  LIGHT=R.pulling?0.3:(R.cutAge<0.5?0.6*(1-R.cutAge/0.5):0);
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (base goes see-through so the weight, hub and axle show)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.82);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.55));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(lerp(0.45,0.25,exCam),0.45,inCut), lerp(lerp(-1.05+0.1*Math.sin(t*0.6),-0.55,exCam),-1.0,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(tape|dispenser|neatly|apart|base|snail|weight|feet|slide|hub|wheel|axle|secret|roll|rest|pad|teeth|sharp|steel|spins|tug|holes|tears|clean|cut|parts|comments|next)\.?$/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway: tape state
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const S=[['TAPE: READY','#AAB5DD'],['PULL · ROLL SPINS','#FFD23F'],['TUG DOWN · TEETH BITE','#FF8A3D'],['TORN! · END WAITS ON PAD','#3DF58A']]; const m=st.R.mode;
+    txt(S[m][0],W/2,1395,32,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[hbG,CX,CY+0.55,0.5,'HUB',0,-200],[wtG,-1.0,-0.78,0.6,'STEEL WEIGHT',0,150],[blG,BTX,BTY,0.55,'STEEL TEETH',1,160],[rpG,2.45,0.66,0.55,'REST PAD',1,-230]];
+  const R=C.map(([o,dx,dy,dz,lab,right,off],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py+off};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1200,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (ZZZIP! tape pulled off the roll, RIIIP! torn on the teeth); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0],'ZZZIP!',rlG,CX-0.6,CY+2.0,0,'#FFD23F'],[C[1],'RIIIP!',blG,BTX+0.4,BTY-1.5,0.5,'#FFFFFF'],[C[2],'ZZZIP!',rlG,CX-0.6,CY+2.0,0,'#FFD23F'],[C[3],'RIIIP!',blG,BTX+0.9,BTY+0.9,0.5,'#FFFFFF']];
+  TL.snaps.forEach((sn2,i)=>{const b=parts[i].userData.b; P.push([sn2,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
