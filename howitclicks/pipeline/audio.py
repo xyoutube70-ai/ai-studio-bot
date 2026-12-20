@@ -15,6 +15,9 @@ while pos<N:
     seg=sq(f,tt)*env*0.06
     if k%8==0: seg+=np.sin(2*np.pi*prog[bar][0]/2*tt)*np.exp(-tt*3)*0.10  # bass
     e=min(N,pos+L); bed[pos:e]+=seg[:e-pos]; pos+=L; k+=1
+# optional bed mute ranges (when the object itself plays music, e.g. music box)
+for a,b in tl.get('bed_mute',[]):
+    m=np.clip(np.minimum((t-a)/0.3,(b-t)/0.4),0,1); bed*=1-0.85*m
 # duck under voice
 env=np.convolve(np.abs(voice),np.ones(2400)/2400,'same'); duck=1-0.6*np.clip(env*12,0,1); bed*=duck
 sfx=np.zeros(N)
@@ -26,7 +29,7 @@ def blip(at):
     s=int(at*SR); L=int(0.12*SR); tt=np.arange(L)/SR; f=880+tt*4000
     sfx[s:s+L]+=np.sign(np.sin(2*np.pi*np.cumsum(f)/SR))*np.exp(-tt*25)*0.12
 for sn in tl['snaps']: click(sn,0.55,1800); blip(sn+0.02)
-for c in tl['clicks']: click(c,0.7,2600); click(c+0.12,0.4,1500)
+for c in tl.get('click_sfx',tl['clicks']): click(c,0.7,2600); click(c+0.12,0.4,1500)
 for c in tl.get('ticks',[]): click(c,0.4,2900)
 for r in tl.get('ratchet',[]): click(r,0.22,3400)
 # whoosh at explode
@@ -54,5 +57,11 @@ for d in tl.get('dings',[]):
 for p in tl.get('spray',[]):
     s=int(p*SR); L=int(0.8*SR); tt=np.arange(L)/SR; e=np.minimum(1,tt/0.02)*np.exp(-np.maximum(0,tt-0.15)*5)
     hp=rng.standard_normal(L); hp=hp-lp(hp,4); sfx[s:s+L]+=(hp*e*0.16)[:max(0,min(L,N-s))]
+# optional music-box plinks [time, freq]: tuned steel tooth = bright fundamental + inharmonic overtones, soft pluck
+for p,f in tl.get('plinks',[]):
+    s=int(p*SR); L=int(1.8*SR); tt=np.arange(L)/SR; k=2.2+f/900
+    seg=(np.sin(2*np.pi*f*tt)*np.exp(-tt*k)+0.25*np.sin(2*np.pi*f*2.76*tt)*np.exp(-tt*k*3)+0.08*np.sin(2*np.pi*f*5.4*tt)*np.exp(-tt*k*6))*np.minimum(1,tt/0.003)
+    seg+=rng.standard_normal(L)*np.exp(-tt*600)*0.08
+    sfx[s:s+L]+=(seg*0.16)[:max(0,min(L,N-s))]
 mix=voice*1.0+bed+sfx; mix/=max(1,np.abs(mix).max()/0.95)
 sf.write('mix.wav',mix[:int(tl['T']*SR)],SR)

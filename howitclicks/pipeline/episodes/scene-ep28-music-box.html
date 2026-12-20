@@ -1,0 +1,287 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Cylinder music box, 3/4 view from above. x = left/right (long, low-note teeth on the left), y = up, z = toward the front.
+// Winding the key coils the spring in the barrel. Let go: the barrel gear turns the pinned cylinder; each pin lifts and drops
+// one tuned comb tooth (one note). The cylinder's other gear spins a little fan that the air slows down -> steady speed.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const cylX=(r,h,seg,m,x,y,z,par,open=false)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg,1,open),m); o.rotation.z=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const ball=(r,m,x,y,z,par,det=1)=>{const o=new THREE.Mesh(new THREE.IcosahedronGeometry(r,det),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const th=(o,v)=>{o.userData.th=v; return o;};
+// spur gear in the y-z plane (turns about x)
+function gearX(r,n,w,m,m2,par){const G=new THREE.Group(); cylX(r-0.06,w,n,m,0,0,0,G); cylX(r*0.45,w+0.04,10,m2,0,0,0,G);
+ for(let k=0;k<n;k++){const a=k/n*Math.PI*2; const t=box(w,0.13,Math.min(0.11,r*0.45),m,0,(r-0.02)*Math.sin(a),(r-0.02)*Math.cos(a),G); t.rotation.x=Math.PI/2-a; th(t,0.025);} if(par) par.add(G); return G;}
+M.scale.setScalar(0.72); M.position.set(0,-0.75,0);
+const CY=0.05, CZ=-0.35, CR=0.45, LX=i=>-1.54+i*0.22, TIPZ=CZ+CR+0.07, BX=-2.35, BZ=CZ+1.0;
+// 1 wooden box: walls + floor (see-through in the cutaway), open lid with red velvet and a mirror, brass bedplate inside
+const bxG=new THREE.Group(); const LID=new THREE.Group();
+{const wd=tm(0x9a5a30,0.98), wd2=tm(0x6b3a1e,0.98), gd=tm(0xd9a63a,0.98), vel=tm(0x9b2242,0.98), mir=tm(0xbfe6ff,0.98), pl=mat(0x8a7a5a);
+ box(6.0,0.15,3.6,wd2,0,-0.95,0,bxG);
+ box(6.0,1.4,0.15,wd,0,-0.25,1.725,bxG); box(6.0,1.4,0.15,wd,0,-0.25,-1.725,bxG);
+ box(0.15,1.4,3.3,wd,-2.925,-0.25,0,bxG); box(0.15,1.4,3.3,wd,2.925,-0.25,0,bxG);
+ noOl(box(6.04,0.07,0.04,gd,0,0.3,1.81,bxG)); noOl(box(6.04,0.07,0.04,gd,0,-0.8,1.81,bxG));
+ noOl(box(0.04,0.07,3.64,gd,-3.01,0.3,0,bxG)); noOl(box(0.04,0.07,3.64,gd,3.01,0.3,0,bxG));
+ [[-2.75,1.55],[2.75,1.55],[-2.75,-1.55],[2.75,-1.55]].forEach(([x,z])=>ball(0.16,gd,x,-1.1,z,bxG,0));
+ box(4.3,0.1,2.9,pl,0,-0.5,0.05,bxG);
+ [[-2.0,-1.2],[2.0,-1.2],[-2.0,1.3],[2.0,1.3]].forEach(([x,z])=>noOl(cylY(0.07,0.07,0.04,6,mat(0xffd23f),x,-0.43,z,bxG)));
+ LID.position.set(0,0.45,-1.8); bxG.add(LID); LID.rotation.x=-(Math.PI/2+0.22);
+ box(6.0,0.15,3.6,wd,0,0.075,1.8,LID); noOl(box(5.6,0.02,3.2,vel,0,-0.01,1.8,LID)); noOl(box(3.4,0.02,1.9,mir,0,-0.025,1.85,LID));
+ noOl(box(3.56,0.02,0.08,gd,0,-0.03,0.86,LID)); noOl(box(3.56,0.02,0.08,gd,0,-0.03,2.84,LID));
+ noOl(box(6.04,0.04,0.07,gd,0,0.16,3.56,LID));}
+part('WOODEN BOX',bxG,0,-1.7,0,0.6);
+// 2 steel comb: 15 tuned teeth (long = low note, short = high note), lead weights under the bass teeth, clamp bar + screws
+const cbG=new THREE.Group(); const TEETH=[];
+{const st=mat(0xdfe5ee), st2=mat(0xa7b2c4), ld=mat(0x4a5470), sp=mat(0x6b7690), ye=mat(0xffd23f);
+ for(let i=0;i<15;i++){const L=1.15-i*0.035; const T=new THREE.Group(); T.position.set(LX(i),CY,TIPZ+L); cbG.add(T);
+  th(box(0.15,0.06,L,st,0,0,-L/2,T),0.02); if(i<3) th(box(0.12,0.07,0.28,ld,0,-0.065,-L+0.3,T),0.02);
+  T.userData.L=L; TEETH.push(T);
+  th(box(0.22,0.08,1.55-(TIPZ+L),st2,LX(i),CY,(TIPZ+L+1.55)/2,cbG),0.02);}
+ box(3.5,0.14,0.22,st2,0,CY+0.11,1.38,cbG); [-1.4,0,1.4].forEach(x=>noOl(cylY(0.07,0.07,0.05,6,ye,x,CY+0.2,1.38,cbG)));
+ box(3.5,0.45,0.42,sp,0,-0.2,1.3,cbG);}
+part('STEEL COMB',cbG,0,-0.6,0,1.9);
+// 3 pin cylinder (orange key part): turns about x; one pin per note of the song
+const cyG=new THREE.Group(); const CYL=new THREE.Group(); CYL.position.set(0,CY,CZ); cyG.add(CYL);
+{const og=mat(0xff8a3d), og2=mat(0xc9581c), st=mat(0xc9d2de), br=mat(0x9aa6b8), pn=mat(0xfff3c4);
+ cylX(CR,3.4,18,og,0,0,0,CYL); cylX(CR+0.04,0.08,18,og2,-1.7,0,0,CYL); cylX(CR+0.04,0.08,18,og2,1.7,0,0,CYL);
+ cylX(0.06,4.2,6,st,0,0,0,CYL);
+ for(let k=0;k<6;k++){const a=k/6*Math.PI*2+0.3; const ln=box(3.38,0.03,0.03,og2,0,(CR+0.003)*Math.sin(a),(CR+0.003)*Math.cos(a),CYL); noOl(ln);}
+ TL.song.forEach(([b,l])=>{const a=-b/16*Math.PI*2; const p=cylY(0.032,0.032,0.16,5,pn,LX(l),(CR+0.06)*Math.sin(a),(CR+0.06)*Math.cos(a),CYL); p.rotation.x=Math.PI/2-a; th(p,0.018);});
+ [-1.86,1.86].forEach(x=>{box(0.1,0.62,0.5,br,x,-0.17,CZ,cyG); cylX(0.11,0.14,8,st,x,CY,CZ,cyG);});}
+part('PIN CYLINDER',cyG,0,1.5,0,-0.2);
+// 4 spring + key: open barrel with the coiled mainspring, its big gear, and the winding key through the left wall
+const spG=new THREE.Group(); const BAR=new THREE.Group(); BAR.position.set(BX,CY,BZ); spG.add(BAR); const SPI=new THREE.Group(); SPI.position.set(BX-0.18,CY,BZ); spG.add(SPI); const KEYG=new THREE.Group(); KEYG.position.set(BX,CY,BZ); spG.add(KEYG);
+{const dk=mat(0x6b7690,{side:THREE.DoubleSide}), dk2=mat(0x4a5470), ye=mat(0xffd23f), st=mat(0xc9d2de), gd=mat(0xd9a63a), gd2=mat(0xa8792a);
+ cylX(0.58,0.42,16,dk,0,0,0,BAR,true); cylX(0.58,0.04,16,mat(0x1b2a41),0.18,0,0,BAR);
+ const gB=gearX(0.7,22,0.1,gd,gd2,BAR); gB.position.x=0.33;
+ const pts=[]; for(let i=0;i<=220;i++){const u=i/220, a=u*Math.PI*2*4, r=0.12+0.42*u; pts.push(new THREE.Vector3(0,r*Math.sin(a),r*Math.cos(a)));}
+ SPI.add(noOl(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,0.045,4,false),ye)));
+ SPI.add(noOl(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),300,0.075,4,false),new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide}))));
+ cylX(0.08,1.5,8,st,-0.55,0,0,KEYG); cylX(0.2,0.12,10,gd,-1.25,0,0,KEYG);
+ [1,-1].forEach(s=>{const w=box(0.08,0.5,0.34,gd,-1.3,s*0.42,0,KEYG);}); cylX(0.1,0.1,8,gd2,-1.37,0,0,KEYG);}
+part('SPRING + KEY',spG,0,2.1,-1.0,0.3);
+// 5 gears: small gear on the cylinder's left end (driven by the barrel), bigger gear on its right end (drives the fan)
+const geG=new THREE.Group(); const GL=new THREE.Group(), GR=new THREE.Group(); GL.position.set(-1.99,CY,CZ); GR.position.set(1.99,CY,CZ); geG.add(GL,GR);
+{const gd=mat(0xd9a63a), gd2=mat(0xa8792a); gearX(0.3,10,0.1,gd,gd2,GL); gearX(0.5,16,0.1,gd,gd2,GR);}
+part('TWO GEARS',geG,0,3.0,0,-0.2);
+// 6 fan governor: pinion on a shaft with a two-blade fan; air pushes on the blades and keeps the speed steady
+const fnG=new THREE.Group(); const FAN=new THREE.Group(); FAN.position.set(1.99,CY+0.3,CZ-0.57); fnG.add(FAN);
+{const st=mat(0xc9d2de), ye=mat(0xffd23f), ye2=mat(0xc99a1c), br=mat(0x9aa6b8);
+ gearX(0.15,8,0.12,st,mat(0x7a8499),FAN); cylX(0.04,0.8,6,st,0.35,0,0,FAN);
+ [1,-1].forEach(s=>{const b=box(0.05,0.5,0.3,ye,0.62,s*0.33,0,FAN); b.rotation.y=s*0.35;}); cylX(0.09,0.12,8,ye2,0.62,0,0,FAN);
+ box(0.08,0.95,0.36,br,2.8,-0.05,CZ-0.57,fnG);}
+part('FAN BRAKE',fnG,0,2.3,1.2,0.3);
+// ink outlines (inverted hull, constant thickness; thin parts use a thinner line)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=o.userData.th??0.05; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// music notes floating up while it plays (not a part)
+const NOTEM=[mat(0xffd23f),mat(0x3de0ff),mat(0xffffff)]; const NOTES=[];
+for(let i=0;i<8;i++){const n=new THREE.Group(); ball(0.12,NOTEM[i%3],0,0,0,n,0); box(0.04,0.42,0.04,NOTEM[i%3],0.1,0.2,0,n); box(0.16,0.05,0.04,NOTEM[i%3],0.17,0.39,0,n); M.add(n); NOTES.push(n);}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:20.5,D1:25,D2:19,F0:0.35,F1:0.6,F2:0.55};
+// OBJECT-SPECIFIC: music box state. beat = cylinder position in song beats (16 beats per turn), wind = key winding 0..1, tens = spring tension
+function boxAt(t){
+  const [A0,bA]=TL.playA, [B0,bB]=TL.playB, W=TL.wind;
+  let beat; if(t<A0) beat=-0.5; else if(t<A0+8*bA) beat=-0.5+(t-A0)/bA; else if(t<B0) beat=7.5; else if(t<B0+16*bB) beat=7.5+(t-B0)/bB; else beat=23.5;
+  const playing=(t>A0&&t<A0+8*bA)||(t>B0&&t<B0+16*bB);
+  const wind=io((t-W[0])/(W[1]-W[0])); const winding=t>W[0]&&t<W[1];
+  let tens; if(t<A0+8*bA) tens=0.55-0.1*cl((t-A0)/(8*bA)); else if(t<W[0]) tens=0.45; else if(t<B0) tens=0.45+0.55*wind; else tens=1-0.3*cl((t-B0)/(16*bB));
+  const mode=t<W[0]-0.1?0:t<B0-0.05?1:2;
+  return {beat,playing,wind,winding,tens,mode};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,-0.25,1.8,3.0],[0,0.05,0.9,1.9],[0,0.05,-0.35,1.9],[-2.4,0.05,0.65,0.9],[1.99,0.05,-0.35,0.8],[2.6,0.35,-0.92,0.6]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=boxAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(k*0.18*Math.sin(t*0.8+i*1.3),k*0.15*Math.sin(t*0.9+i*1.7),k*0.05*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: cylinder + gears turn with the song; pins lift and drop the comb teeth; the key winds the spring; the fan whirls
+  const r=-R.beat/16*Math.PI*2;
+  CYL.rotation.x=r; GL.rotation.x=r; GR.rotation.x=r+0.1; BAR.rotation.x=-r*0.3/0.7; FAN.rotation.x=-r*(0.5/0.15)*5;
+  KEYG.rotation.x=-R.wind*Math.PI*2*2.5-(r*0.3/0.7); SPI.rotation.x=KEYG.rotation.x*0.6; const ss=lerp(1.0,0.72,R.tens); SPI.scale.set(1,ss,ss);
+  TEETH.forEach((T,i)=>{let a=0; const L=T.userData.L;
+    for(const [tn,l] of TL.notes){ if(l!==i) continue; const d=t-tn; const lead=0.6*(tn<TL.playB[0]?TL.playA[1]:TL.playB[1]);
+      if(d<0&&d>-lead) a=Math.max(a,(1+d/lead)*0.07/L); else if(d>=0&&d<1.4) a=0.05/L*Math.exp(-d*4)*Math.sin(d*55);}
+    T.rotation.x=a;});
+  const assembled=t<TL.explode[0]+0.05||t>TL.snaps[5]+0.3;
+  NOTES.forEach((n,i)=>{const P=1.6; const age=(t+i/NOTES.length*P)%P; const te=t-age; const q=boxAt(te); n.visible=assembled&&q.playing&&age<P*0.95;
+    n.position.set(-1.8+((i*1.7)%3.6)+0.3*Math.sin(age*3+i),0.7+age*1.6,0.6-(i%3)*0.4); const s=Math.sin(Math.PI*cl(age/P)); n.scale.setScalar(0.4+0.9*s); n.rotation.set(0,-0.4,0.25*Math.sin(age*4+i));});
+  LIGHT=R.playing?0.45:(R.winding?0.25:0);
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (wooden box and lid go see-through so the spring, gears, cylinder and comb show)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.85);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.55));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(lerp(0.5,0.38,exCam),0.62,inCut), lerp(lerp(0.5+0.12*Math.sin(t*0.6),0.4,exCam),0.45,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(music|box|song|comb|tooth|teeth|note|cylinder|pins|pin|spring|gears|fan|key|secret|pluck|energy|steady|tight|louder|low|high|tuned|apart|comments|next)\.?$/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway: spring / cylinder
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const S=[['SPRING: LOOSE · SILENT','#AAB5DD'],['KEY: TURNING · SPRING: TIGHT','#FFD23F'],['SPRING: UNWINDING · PLAYING!','#FFD23F']]; const m=st.R.mode;
+    txt(S[m][0],W/2,1345,30,S[m][1]);
+    if(m===2){ txt('FAN = AIR BRAKE · STEADY SPEED',W/2,1405,24,'#3DE0FF'); } }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[spG,-2.5,0.05,0.65,'MAINSPRING',0,330],[cbG,-1.0,0.05,0.45,'STEEL COMB',0,410],[fnG,2.6,0.62,-0.92,'FAN BRAKE',1,330],[cyG,0.6,0.5,-0.35,'PIN CYLINDER',1,410]];
+  const R=C.map(([o,dx,dy,dz,lab,right,ly],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly};});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (PLINK!/TING! notes, WIND! key, WHIRR! fan); keep the CLICK! on snaps
+function pops(t){
+  const A=TL.playA, B=TL.playB, Wd=TL.wind;
+  const P=[[A[0]+0.2,'PLINK!',cbG,-1.6,1.2,1.2,'#FFD23F'],[A[0]+1.5,'TING!',cbG,1.4,1.3,1.0,'#3DE0FF'],
+   [Wd[0],'WIND!',spG,-3.4,1.2,0.65,'#FFD23F'],[Wd[0]+1.3,'TICK-TICK',spG,-3.4,1.2,0.65,'#FFFFFF'],
+   [B[0]+0.3,'PLINK!',cbG,-1.6,1.3,1.2,'#FFD23F'],[B[0]+1.6,'WHIRR!',fnG,2.6,1.4,-0.9,'#3DE0FF'],[B[0]+3.0,'TING!',cbG,1.2,1.3,1.0,'#FFFFFF'],[B[0]+4.4,'PLINK!',cbG,-1.4,1.3,1.2,'#FFD23F']];
+  TL.snaps.forEach((sn2,i)=>{const b=parts[i].userData.b; P.push([sn2,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
