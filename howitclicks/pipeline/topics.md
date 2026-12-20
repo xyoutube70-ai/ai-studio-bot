@@ -27,7 +27,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-19 8g51u1RpgT4: Pop-up toaster (IG https://www.instagram.com/reel/DhHeE4gJBgF/)
 - DONE 2026-12-19 v6tzsMqD9QU: Mechanical keyboard switch (IG https://www.instagram.com/reel/DhIi4nxRYzy/)
 - DONE 2026-12-19 r_XXib8ErV4: Gumball machine (IG https://www.instagram.com/reel/DhI-WhEQiAR/)
-- Pepper grinder
+- DONE 2026-12-20 oYz_wt5j2YI: Pepper grinder (IG https://www.instagram.com/reel/DhKC9-tpSEM/)
 - Music box
 - Tape dispenser
 - Bike derailleur
