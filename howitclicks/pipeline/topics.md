@@ -31,7 +31,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-20 Vx_Z2bQlsR0: Music box (IG https://www.instagram.com/reel/DhKlnRSAMOy/)
 - DONE 2026-12-20 Ppwpb-n35GU: Tape dispenser (IG https://www.instagram.com/reel/DhRwYs4BLrO/, Reel posted 2026-12-23)
 - DONE 2026-12-23 EiXd2yjY3M0: Bike derailleur (IG https://www.instagram.com/reel/DhRxd76MdKk/)
-- Coin slot acceptor
+- DONE 2026-12-23 PDMmBgJCKyY: Coin slot acceptor (IG https://www.instagram.com/reel/DhS2mBmqlZg/)
 - Vending machine spiral
 - Stopwatch button
 - Hand air pump
