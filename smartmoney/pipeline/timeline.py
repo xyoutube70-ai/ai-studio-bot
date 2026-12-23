@@ -13,10 +13,10 @@ B={
  'coin':s[1]+0.4,             # mechanism trigger (coin drop / button)
  'cutaway':[s[2]-0.1,e[2]+0.3],# shell goes transparent, mechanism works
  'money':s[3],                # object shrinks up, money panels begin
- 'bars':[s[3]+1.6,s[4]+0.2,s[4]+1.0,s[4]+1.8], # cost bars grow in
- 'chip':s[5]+0.2,             # price-per-use chip
- 'flow':[s[6],e[7]+0.2],      # money-flow diagram
- 'split':[s[6]+0.6,s[7]+0.3], # coins to party 1, party 2
+ 'bars':[s[3]+1.2,s[4]+0.3,s[5]+0.4,s[5]+2.2], # cost bars grow in
+ 'chip':s[6],             # price-per-use chip
+ 'flow':[s[6]+0.4,e[7]+0.3],      # money-flow diagram
+ 'split':[s[6]+1.2,s[7]+0.3], # coins to party 1, party 2
  'fact':[s[8],e[8]+0.2],      # surprising-fact card
 }
 sfx=[['cash',B['price']+0.9],['coin',B['coin']+0.45],['hum',B['cutaway'][0]+0.3,B['cutaway'][1]-0.3],['whoosh',B['money']]]

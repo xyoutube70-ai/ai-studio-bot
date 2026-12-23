@@ -3,15 +3,15 @@ from kokoro_onnx import Kokoro
 k=Kokoro('kokoro.onnx','voices.bin')
 # OBJECT-SPECIFIC narration (9-11 lines). Last line is always the CTA.
 lines=[
- "Why pay two dollars for air? This twenty five hundred dollar machine prints money.",
- "Drop in quarters, and a three to five minute timer starts.",
- "Inside, a compressor squeezes outside air down the hose into your tire.",
- "The money: the machine runs about fifteen hundred to twenty five hundred dollars.",
- "Plus a card reader, wiring, and a new compressor someday.",
- "Each fill costs drivers a dollar fifty to two fifty.",
- "The station owner gets ten to twenty five percent, just for the spot.",
- "The operator keeps the rest. Margins up to eighty percent. The air is free.",
- "Fun fact: California stations must give free air if you buy fuel.",
+ "Why do pawn shops own a sixteen thousand dollar gold tester?",
+ "Drop your old ring inside, and an X-ray beam hits the metal.",
+ "In fifteen seconds it reads the purity. Fourteen karat is just fifty eight percent gold.",
+ "Say your ring holds a thousand dollars of gold.",
+ "Pawn shops often offer forty to fifty percent.",
+ "Then a refiner melts it and pays the shop up to ninety eight percent.",
+ "You walk out with about half.",
+ "The gap pays rent, staff, and that tester.",
+ "Surprise: offers swing from twenty five to eighty percent for the same gold.",
  "What should we break down next? Comment below!",
 ]
 VOICE='am_michael'

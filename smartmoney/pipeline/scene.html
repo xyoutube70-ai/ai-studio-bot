@@ -29,44 +29,45 @@ const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
 const shellMats=[]; const sm=(c)=>{const m=mat(c,{transparent:true}); shellMats.push(m); return m;};
 const obj=new THREE.Group(); scene.add(obj);
 
-// ===== OBJECT-SPECIFIC MODEL START: gas station coin air machine =====
-const PRICE=2500, PRICE_LABEL='THE MACHINE', TOPIC_SHORT='AIR MACHINE';
-const RED=0xd8433b, DARK=0x1b2430, STEEL=0xb9c4cf;
-// concrete pad
-{const pad=new THREE.Mesh(new THREE.BoxGeometry(5.6,0.25,2.6),mat(0x6d7f86)); pad.position.set(0.9,-2.95,0); obj.add(pad);}
-// pedestal + head (shell)
-const shell=new THREE.Group(); obj.add(shell);
-{const ped=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.6,0.9),sm(RED)); ped.position.y=-1.55; shell.add(ped);
- const head=new THREE.Mesh(new THREE.BoxGeometry(1.9,2.1,1.25),sm(RED)); head.position.y=0.8; shell.add(head);
- const cap=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.22,1.35),sm(0xf2f2f2)); cap.position.y=1.95; shell.add(cap);
- const band=new THREE.Mesh(new THREE.BoxGeometry(1.92,0.32,1.27),sm(0xffd23f)); band.position.y=1.55; shell.add(band);}
-// front panel items (always opaque)
-const display=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.42,0.06),mat(0x07140f,{emissive:0x0a3a22,emissiveIntensity:0.6})); display.position.set(-0.2,1.0,0.64); obj.add(display);
-const slot=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.42,0.08),mat(0xc9a227)); slot.position.set(0.5,1.0,0.64); obj.add(slot);
-{const sl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.24,0.1),mat(0x101010)); sl.position.set(0.5,1.0,0.66); obj.add(sl);}
-const reader=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.36,0.08),mat(DARK)); reader.position.set(-0.2,0.35,0.64); obj.add(reader);
-{const scr=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.16,0.04),mat(0x3ad6ff,{emissive:0x3ad6ff,emissiveIntensity:0.5})); scr.position.set(-0.2,0.38,0.69); obj.add(scr);}
-{const btn=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.08,10),mat(0x3df58a)); btn.rotation.x=Math.PI/2; btn.position.set(0.5,0.35,0.66); obj.add(btn);}
-// compressor inside (seen in cutaway)
-const comp=new THREE.Group(); comp.position.set(-0.1,-1.05,0.1); comp.scale.setScalar(0.95); obj.add(comp);
-{const motor=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,0.9,10),mat(0x4a5866)); motor.rotation.z=Math.PI/2; motor.position.set(-0.25,-0.35,-0.1); comp.add(motor);
- const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.24,0.6,8),mat(STEEL)); cyl.position.set(0.35,0.15,-0.1); comp.add(cyl);
- for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.04,8),mat(0xdfe6ee)); f.position.set(0.35,-0.05+i*0.13,-0.1); comp.add(f);}
- const tank=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,0.9,10),mat(0x2f8f6a)); tank.rotation.z=Math.PI/2; tank.position.set(0,-0.8,-0.1); comp.add(tank);}
-const piston=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.18,8),mat(0xff8a3d)); piston.position.set(0.35,0.55,-0.1); comp.add(piston);
-// hose: from machine side, loops to the ground, up to the tire valve
-const hoseCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0.95,0.6,0),new THREE.Vector3(1.35,0.4,0.1),new THREE.Vector3(1.5,-1.4,0.3),new THREE.Vector3(1.9,-2.6,0.5),new THREE.Vector3(2.6,-2.5,0.6),new THREE.Vector3(2.9,-1.6,0.7)]);
-{const hose=new THREE.Mesh(new THREE.TubeGeometry(hoseCurve,60,0.07,6),mat(0x15191f)); obj.add(hose);
- const nz=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.08,0.35,8),mat(STEEL)); nz.position.copy(hoseCurve.getPoint(1)); obj.add(nz);}
-// tire
-const tire=new THREE.Group(); tire.position.set(3.0,-1.55,0.2); tire.rotation.y=-0.7; obj.add(tire);
-{const tr=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.36,8,18),mat(0x22262c)); tire.add(tr);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.4,12),mat(0xcfd6de)); rim.rotation.x=Math.PI/2; tire.add(rim);
- const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.45,8),mat(0x7d8894)); hub.rotation.x=Math.PI/2; tire.add(hub);}
-// air puffs along the hose
-const puffs=[]; for(let i=0;i<14;i++){const p=new THREE.Mesh(new THREE.IcosahedronGeometry(0.09,0),new THREE.MeshBasicMaterial({color:0xbff3ff,transparent:true})); obj.add(p); puffs.push(p);}
-// coin that drops into the slot
-const coin=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,0.04,14),mat(0xffd23f,{emissive:0x5a4400})); coin.rotation.x=Math.PI/2; obj.add(coin);
+// ===== OBJECT-SPECIFIC MODEL START: pawn shop benchtop XRF gold analyzer =====
+const PRICE=16600, PRICE_LABEL='ONE GOLD TESTER', TOPIC_SHORT='PAWN SHOP GOLD';
+const BODY=0xe9edf1, DARK=0x1b2430, STEEL=0xb9c4cf, GOLDC=0xffc93a;
+const M=new THREE.Group(); M.scale.setScalar(1.0); M.position.y=1.1; obj.add(M);
+// glass-top pawn counter
+{const top=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.22,3.0),mat(0x5b3b28)); top.position.set(0.3,-1.72,0); M.add(top);
+ const glass=new THREE.Mesh(new THREE.BoxGeometry(6.2,1.2,2.8),mat(0x7fd6c8,{transparent:true,opacity:0.25})); glass.position.set(0.3,-2.45,0); M.add(glass);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(6.4,0.2,3.0),mat(0x3d2819)); base.position.set(0.3,-3.1,0); M.add(base);
+ for(let i=0;i<5;i++){const n=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.05,6,12),mat(GOLDC,{emissive:0x3a2a00})); n.position.set(-2.2+i*1.1,-2.9,0.3); n.rotation.x=Math.PI/2.4; M.add(n);}}
+// analyzer body (shell)
+const shell=new THREE.Group(); M.add(shell);
+{const body=new THREE.Mesh(new THREE.BoxGeometry(3.0,1.5,2.2),sm(BODY)); body.position.y=-0.86; shell.add(body);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(3.02,0.18,2.22),sm(0xffd23f)); stripe.position.y=-1.45; shell.add(stripe);
+ const foot=new THREE.Mesh(new THREE.BoxGeometry(3.1,0.12,2.3),sm(0x9aa6b2)); foot.position.y=-1.6; shell.add(foot);}
+// hinged lid (pivot at the back)
+const lid=new THREE.Group(); lid.position.set(0,-0.1,-1.1); shell.add(lid);
+{const l=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.55,1.9),sm(0x2b3a48)); l.position.set(0,0.28,0.95); lid.add(l);
+ const win=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.05,1.0),sm(0x7a3d1a)); win.position.set(0,0.58,0.95); lid.add(win);}
+// sample window on top (always opaque)
+{const w=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.04,16),mat(0x0d1418)); w.position.set(0,-0.09,0.15); M.add(w);}
+// front screen
+const display=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.62,0.06),mat(0x07140f,{emissive:0x0a3a22,emissiveIntensity:0.6})); display.position.set(-0.2,-0.82,1.12); M.add(display);
+{const led=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.06),mat(0x3df58a,{emissive:0x3df58a,emissiveIntensity:0.8})); led.position.set(1.15,-0.82,1.12); M.add(led);}
+// inside: X-ray tube + detector
+const xtube=new THREE.Group(); xtube.position.set(0,-0.75,0.15); M.add(xtube);
+{const tb=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,0.9,10),mat(0x4a5866)); xtube.add(tb);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,0.18,10),mat(0xff8a3d,{emissive:0x5a1a00})); cap.position.y=0.52; xtube.add(cap);}
+const detector=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.5,0.32),mat(0x2f8f6a)); detector.position.set(0.75,-0.45,0.15); detector.rotation.z=0.5; M.add(detector);
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.16,0.62,10,1,true),new THREE.MeshBasicMaterial({color:0x6fe9ff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false})); beam.position.set(0,-0.03,0.15); M.add(beam);
+// the ring
+const ring=new THREE.Group(); M.add(ring);
+{const band=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.075,8,20),mat(GOLDC,{emissive:0x4a3300})); band.rotation.x=Math.PI/2; ring.add(band);
+ const gem=new THREE.Mesh(new THREE.OctahedronGeometry(0.1,0),mat(0xe8f6ff,{emissive:0x335566})); gem.position.set(0,0.02,0.3); ring.add(gem);}
+// fluorescence sparks: ring -> detector
+const puffs=[]; for(let i=0;i<14;i++){const p=new THREE.Mesh(new THREE.IcosahedronGeometry(0.05,0),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true})); M.add(p); puffs.push(p);}
+const sparkCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0.0,0.15),new THREE.Vector3(0.45,-0.05,0.2),new THREE.Vector3(0.75,-0.3,0.15)]);
+// cash stack on the counter
+{for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.06,0.45),mat(i%2?0x5fbf7a:0x4aa865)); c.position.set(2.55,-1.57+i*0.065,0.6); c.rotation.y=0.2+i*0.06; M.add(c);}}
+const coin=ring; // trigger object
 // ===== OBJECT-SPECIFIC MODEL END =====
 
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -86,17 +87,19 @@ function sceneAt(t){
   obj.position.set(lerp(-0.75,-1.7,money), lerp(0.1,2.7,money), 0);
   const s=lerp(1,0.52,money); obj.scale.multiplyScalar(s);
   // OBJECT-SPECIFIC mechanism motion
-  const cd=t-B.coin; coin.visible=cd>-0.6&&cd<0.5;
-  if(coin.visible){const k=ease((cd+0.6)/1.0); coin.position.set(0.5,lerp(3.2,1.05,k),lerp(1.4,0.66,k)); coin.rotation.z=cd*8;}
-  const pumping=cut>0.2;
-  piston.position.y=0.55+(pumping?0.1*Math.sin(t*28):0);
-  const flowA=cl((t-c0-0.3)/0.4)*cl((c1-t)/0.3);
-  puffs.forEach((p,i)=>{const u=((t*0.7+i/puffs.length)%1); p.position.copy(hoseCurve.getPoint(u)); p.visible=flowA>0.02; p.material.opacity=flowA*(0.5+0.5*Math.sin(u*Math.PI)); p.scale.setScalar(0.8+0.6*Math.sin(u*Math.PI));});
-  const inflate=cl((t-c0-0.6)/(c1-c0-0.8)); tire.scale.setScalar(0.9+0.12*ease(inflate));
+  const cd=t-B.coin;
+  const dropK=ease((cd+0.6)/0.9);
+  ring.position.set(0,lerp(1.0+0.08*Math.sin(t*3),0.0,dropK),0.15); ring.rotation.y=t*1.2*(1-dropK)+0.4;
+  ring.rotation.z=(1-dropK)*0.5*Math.sin(t*2);
+  lid.rotation.x=lerp(-1.15,0,ease((cd-0.35)/0.5));
+  const scan=cl((t-c0-0.3)/0.4)*cl((c1-t)/0.3);
+  beam.material.opacity=scan*(0.45+0.25*Math.sin(t*30));
+  puffs.forEach((p,i)=>{const u=((t*0.9+i/puffs.length)%1); p.position.copy(sparkCurve.getPoint(u)); p.visible=scan>0.02; p.material.opacity=scan*(0.5+0.5*Math.sin(u*Math.PI)); p.scale.setScalar(0.8+0.6*Math.sin(u*Math.PI));});
+  const inflate=cl((t-c0)/(c1-c0));
   // cutaway transparency
   shellMats.forEach(m=>m.opacity=1-cut*0.8);
   // camera
-  const D=lerp(22.5,23,cut)*lerp(1,0.92,money); const fy=lerp(-0.45,-0.1,cut), fx=lerp(0,-0.15,cut)*(1-money);
+  const D=lerp(22.5,13.5,cut)*lerp(1,0.92,money); const fy=lerp(-0.45,0.35,cut), fx=lerp(0,-0.15,cut)*(1-money);
   cam.position.set(fx,fy+1.6,D); cam.lookAt(fx,fy,0);
   return {cut,money,inflate};
 }
@@ -146,22 +149,21 @@ function priceTag(t,st){
 const _v=new THREE.Vector3();
 function scr(o,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); o.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
 function modelOverlays(t,st){
-  // timer on the display after the coin drops
-  const d=t-(B.coin+0.45); if(d>0&&st.money<0.5){const left=Math.max(0,240-d*9); const m=Math.floor(left/60), s2=Math.floor(left%60);
-    const [x,y]=scr(display,0,0,0.05); g.globalAlpha=1-st.money*2; g.font=font(Math.round(40*(1-st.money*0.4))); g.fillStyle='#3DF58A'; g.textAlign='center'; g.textBaseline='middle'; g.shadowColor='#3DF58A'; g.shadowBlur=18; g.fillText(`${m}:${String(s2).padStart(2,'0')}`,x,y+3); g.shadowBlur=0; g.globalAlpha=1;}
-  // callouts during the cutaway
+  if(st.money<0.5){const [x,y]=scr(display,0,0,0.05); const [c0,c1]=B.cutaway; let lab='READY', col='#3DF58A';
+    if(t>c0){const k=cl((t-c0-0.3)/((c1-c0)*0.45)); lab=k<1?('SCANNING '+Math.round(k*100)+'%'):'14K · 58.3% Au'; col=k<1?'#6FE9FF':GOLD;}
+    g.globalAlpha=1-st.money*2; g.font=font(Math.round(34*lerp(1,1.25,st.cut))); g.fillStyle=col; g.textAlign='center'; g.textBaseline='middle'; g.shadowColor=col; g.shadowBlur=18; g.fillText(lab,x,y+3); g.shadowBlur=0; g.globalAlpha=1;}
   if(st.cut<0.5) return; const t0=B.cutaway[0]+0.4;
-  const C=[[piston,0,0,0,'COMPRESSOR',0],[display,0,0,0,'TIMER',0],[slot,0,0,0,'COIN SLOT',1],[tire,0,0.9,0,'AIR IN',1]];
+  const C=[[xtube,0,0,0,'X-RAY TUBE',0],[ring,0,0,0,'YOUR RING',0],[detector,0,0,0,'DETECTOR',1],[display,0.7,0,0,'KARAT READOUT',1]];
   C.forEach(([o,dx,dy,dz,lab,right],i)=>{const a=cl((t-t0-i*0.25)/0.3)*st.cut; if(a<=0) return; const [px,py]=scr(o,dx,dy,dz);
-    g.globalAlpha=a; g.font=font(34); const tw=g.measureText(lab).width+40; const ly=[1000,700,560,700][i]; const lx=right?W-56-tw:56;
+    g.globalAlpha=a; g.font=font(34); const tw=g.measureText(lab).width+40; const ly=[1180,560,560,1250][i]; const lx=right?W-56-tw:56;
     const ex=right?lx:lx+tw; g.strokeStyle=GOLD; g.lineWidth=4; g.beginPath(); g.moveTo(px,py); g.lineTo(ex,ly+30); g.stroke();
     g.fillStyle=GOLD; g.beginPath(); g.arc(px,py,10,0,7); g.fill();
     g.fillStyle='rgba(6,18,15,0.88)'; rr(lx,ly,tw,60,30); g.fill(); g.strokeStyle=GOLD; g.lineWidth=3; rr(lx,ly,tw,60,30); g.stroke();
     txt(lab,lx+tw/2,ly+32,34,WHITE,'center',false); g.globalAlpha=1;});
 }
 // OBJECT-SPECIFIC: cost breakdown rows [label, low, high, display]
-const BARS=[['MACHINE',1500,2500,'$1.5K–2.5K'],['CARD READER',300,800,'$300–800'],['WIRING',200,600,'$200–600'],['COMPRESSOR',300,700,'$300–700']];
-const BAR_TITLE='WHAT IT COSTS';
+const BARS=[['GOLD MELT VALUE',1000,1000,'$1,000'],['PAWN OFFER TO YOU',400,500,'$400–500'],['REFINER PAYS SHOP',950,980,'$950–980'],['SHOP\'S GROSS GAP',450,580,'$450–580']];
+const BAR_TITLE='ON $1,000 OF GOLD';
 function bars(t){
   const a=win(t,B.bars[0]-0.5,B.chip-0.1,0.4); if(a<=0) return;
   const x0=70,y0=900,w=940; g.globalAlpha=a;
@@ -181,11 +183,11 @@ function chip(t){
   const a=win(t,B.chip,B.flow[0]+1.2,0.35); if(a<=0) return; const s=back((t-B.chip)/0.5);
   g.save(); g.globalAlpha=a; g.translate(W/2,1060); g.scale(s,s);
   g.shadowColor='rgba(255,210,63,0.6)'; g.shadowBlur=50; g.fillStyle=GOLD; rr(-380,-95,760,190,95); g.fill(); g.shadowBlur=0;
-  g.font=font(84); g.fillStyle='#0A1F2B'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('$1.50–$2.50',0,-8);
-  g.font=font(32); g.fillText('PER FILL · 3–5 MIN',0,58); g.restore();
+  g.font=font(84); g.fillStyle='#0A1F2B'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('~50%',0,-8);
+  g.font=font(32); g.fillText('OF THE GOLD VALUE, TO YOU',0,58); g.restore();
 }
 // OBJECT-SPECIFIC: money flow nodes
-const FLOW={from:['DRIVER','$2 a fill'],a:['STATION OWNER','10–25%'],b:['OPERATOR','the rest'],bBadge:'UP TO 80% MARGIN'};
+const FLOW={from:['YOUR GOLD','$1,000 melt'],a:['YOU GET','$400–500'],b:['PAWN SHOP','$450–580'],bBadge:'PAYS RENT + STAFF'};
 function node(x,y,w,h,title,val,a,hl){ g.globalAlpha=a; g.fillStyle='rgba(6,22,20,0.9)'; rr(x-w/2,y-h/2,w,h,30); g.fill(); g.strokeStyle=hl?GOLD:'rgba(255,210,63,0.4)'; g.lineWidth=hl?5:3; rr(x-w/2,y-h/2,w,h,30); g.stroke();
   txt(title,x,y-28,32,WHITE,'center',false); txt(val,x,y+26,50,GOLD,'center',false); g.globalAlpha=1;}
 function flow(t){
@@ -201,11 +203,11 @@ function flow(t){
   // coins travelling down the arrows
   [[PA,B.split[0]],[PB,B.split[1]]].forEach(([P,s0])=>{for(let i=0;i<4;i++){const d=((t-s0-0.4-i*0.22)%1.4); if(t-s0-0.4-i*0.22<0||t-s0>3.2) continue; const u=ease(d/0.9); if(d>0.9) continue;
     coinIcon(lerp(P0[0],P[0],u),lerp(P0[1]+60,P[1]-70,u)-Math.sin(u*Math.PI)*40,22,a*(1-cl((d-0.75)/0.15)));}});
-  const bb=ease((t-B.split[1]-1.4)/0.4); if(bb>0){ g.save(); g.globalAlpha=a*bb; g.translate(PB[0],PB[1]+125); g.scale(back(bb),back(bb)); g.fillStyle='#3DF58A'; rr(-210,-30,420,60,30); g.fill(); g.font=font(30); g.fillStyle='#06120F'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(FLOW.bBadge,0,3); g.restore();}
-  const ac=ease((t-B.split[1]-2.4)/0.4); if(ac>0){ g.globalAlpha=a*ac; txt('AIR COSTS $0',W/2,1515-80,40,'#9FE8C9','center'); g.globalAlpha=1; }
+  const bb=ease((t-B.split[1]-0.9)/0.4); if(bb>0){ g.save(); g.globalAlpha=a*bb; g.translate(PB[0],PB[1]+125); g.scale(back(bb),back(bb)); g.fillStyle='#3DF58A'; rr(-210,-30,420,60,30); g.fill(); g.font=font(30); g.fillStyle='#06120F'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(FLOW.bBadge,0,3); g.restore();}
+  const ac=ease((t-B.split[1]-1.5)/0.4); if(ac>0){ g.globalAlpha=a*ac; txt('REFINER KEEPS 2–5%',W/2,1515-80,40,'#9FE8C9','center'); g.globalAlpha=1; }
 }
 // OBJECT-SPECIFIC: surprising fact card
-const FACT={kicker:'FUN FACT',title:'CALIFORNIA',lines:['Free air at the pump','if you buy fuel']};
+const FACT={kicker:'SURPRISE',title:'25% – 80%',lines:['Pawn offers swing this','much for the same gold']};
 function fact(t){
   const [a0,a1]=B.fact; const a=win(t,a0,a1,0.35); if(a<=0) return; const s=back((t-a0)/0.5);
   g.save(); g.globalAlpha=a; g.translate(W/2,1120); g.scale(s,s); g.rotate(-0.02);
@@ -215,7 +217,7 @@ function fact(t){
   g.font=font(50); g.fillStyle=WHITE; FACT.lines.forEach((l,i)=>g.fillText(l,0,10+i*70)); g.restore();
 }
 // captions: 2-4 word chunks, one key word gold
-const KEY=/^(two|dollars|air|money|quarters|timer|compressor|tire|machine|reader|fill|station|owner|percent|operator|rest|eighty|free|california|fuel|next|comment|hundred)/i;
+const KEY=/^(sixteen|gold|tester|ring|x|beam|fifteen|purity|karat|percent|thousand|forty|refiner|ninety|half|gap|rent|eighty|twenty|next|comment)/i;
 function words(t){
   const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.2); if(!L) return null;
   const ws=L.text.split(' '); const n=Math.ceil(ws.length/3.2); const ch=[];
