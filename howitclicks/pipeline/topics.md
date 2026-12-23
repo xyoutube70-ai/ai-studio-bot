@@ -30,7 +30,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-20 oYz_wt5j2YI: Pepper grinder (IG https://www.instagram.com/reel/DhKC9-tpSEM/)
 - DONE 2026-12-20 Vx_Z2bQlsR0: Music box (IG https://www.instagram.com/reel/DhKlnRSAMOy/)
 - DONE 2026-12-20 Ppwpb-n35GU: Tape dispenser (IG https://www.instagram.com/reel/DhRwYs4BLrO/, Reel posted 2026-12-23)
-- Bike derailleur
+- IG-only 2026-12-23 https://www.instagram.com/reel/DhRxd76MdKk/: Bike derailleur (MP4 howitclicks/ep30-bike-derailleur.mp4; YouTube upload got 429 Too Many Requests, upload it next run)
 - Coin slot acceptor
 - Vending machine spiral
 - Stopwatch button
