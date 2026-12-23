@@ -1,6 +1,6 @@
 'use strict';
 /* Magnate FX · core
-   helpers, market list, price feeds, indicators, Smart Money analysis, signal and backtest.
+   helpers, market list, price feeds, indicators, Smart Money analysis and the overall score.
    Classic script: top-level names are shared with the other app scripts. */
 
 /* ---------- helpers ---------- */
@@ -44,9 +44,9 @@ const CURATED=[
   mk('XPTUSD','Platina','XPT/USD','metal','xyz:PLATINUM',1,100,1.2,{lot:'1 lot = 100 unsiya'}),
   mk('XPDUSD','Palladiy','XPD/USD','metal','xyz:PALLADIUM',2,100,2,{lot:'1 lot = 100 unsiya'}),
   mk('COPPER','Mis','COPPER','metal','xyz:COPPER',4,10000,.004,{lot:'1 lot = 10 000 funt'}),
-  mk('EURUSD','Yevro / Dollar','EUR/USD','fx','xyz:EUR',4,100000,.0002,{lot:'1 lot = 100 000 EUR'}),
-  mk('GBPUSD','Funt / Dollar','GBP/USD','fx','xyz:GBP',4,100000,.0002,{lot:'1 lot = 100 000 GBP'}),
-  mk('USDJPY','Dollar / Yena','USD/JPY','fx','xyz:JPY',2,100000,.02,{q:'JPY',lot:'1 lot = 100 000 USD'}),
+  mk('EURUSD','Yevro / Dollar','EUR/USD','fx','xyz:EUR',4,100000,.00012,{lot:'1 lot = 100 000 EUR'}),
+  mk('GBPUSD','Funt / Dollar','GBP/USD','fx','xyz:GBP',4,100000,.00015,{lot:'1 lot = 100 000 GBP'}),
+  mk('USDJPY','Dollar / Yena','USD/JPY','fx','xyz:JPY',2,100000,.012,{q:'JPY',lot:'1 lot = 100 000 USD'}),
   mk('USOIL','Neft WTI','WTI','energy','xyz:CL',2,100,.04,{lot:'1 lot = 100 barrel'}),
   mk('UKOIL','Neft Brent','BRENT','energy','xyz:BRENTOIL',2,100,.04,{lot:'1 lot = 100 barrel'}),
   mk('NATGAS','Tabiiy gaz','NGAS','energy','xyz:NATGAS',3,10000,.006,{lot:'1 lot = 10 000 MMBtu'}),
@@ -102,7 +102,7 @@ const TFS=[{id:'1m',label:'1m',sec:60,tv:'1'},{id:'5m',label:'5m',sec:300,tv:'5'
   {id:'1h',label:'1H',sec:3600,tv:'60'},{id:'4h',label:'4H',sec:14400,tv:'240'},{id:'1d',label:'1D',sec:86400,tv:'D'},{id:'1w',label:'1W',sec:604800,tv:'W'}];
 const tfById=id=>TFS.find(t=>t.id===id);
 const MTF_IDS=['15m','1h','4h','1d','1w'];
-const COUNT=1500;
+const COUNT=3000;
 
 /* ---------- network ---------- */
 const HL='https://api.hyperliquid.xyz/info';
@@ -160,7 +160,7 @@ async function loadCandles(m,tf,count,prefer){
 }
 
 /* ---------- live price feed (all markets of a Hyperliquid exchange in one request) ---------- */
-const Feed={px:{},loaded:{},fails:0,ok:0,timer:null,subs:[],want:new Set(),
+const Feed={px:{},loaded:{},fails:0,ok:0,timer:null,subs:[],need:[],want:new Set(),
   on(f){this.subs.push(f)},
   of(m){const p=m&&m.hl?this.px[m.hl]:null;return p&&Date.now()-p.t<90000?p:null},
   async load(dex){
@@ -178,7 +178,7 @@ const Feed={px:{},loaded:{},fails:0,ok:0,timer:null,subs:[],want:new Set(),
   dexes(){
     const s=new Set(this.want);
     for(const id of favs())s.add(dexOf(mkById(id)));
-    for(const p of ACC.pos.concat(ACC.ord))s.add(dexOf(mkById(p.sym)));
+    for(const f of this.need)for(const id of f()){const m=mkById(id);if(m&&m.hl)s.add(dexOf(m))}
     if(S.m&&S.m.hl)s.add(dexOf(S.m));
     if(!s.size)s.add('xyz');
     return s;
@@ -233,23 +233,22 @@ function macd(c){
   const hist=line.map((v,i)=>v!=null&&sig[i]!=null?v-sig[i]:null);
   return{line,sig,hist};
 }
-function adx(h,l,c,n){
-  const len=c.length,out=new Array(len).fill(null);if(len<2*n+2)return out;
-  let tS=0,pS=0,mS=0;const dx=[];
+function dmi(h,l,c,n){
+  const len=c.length,out=()=>new Array(len).fill(null),P=out(),M=out(),A=out();if(len<2*n+2)return{p:P,m:M,a:A};
+  let tS=0,pS=0,mS=0,s=0,k=0,a=null;
   for(let i=1;i<len;i++){
     const up=h[i]-h[i-1],dn=l[i-1]-l[i];
     const pd=up>dn&&up>0?up:0,md=dn>up&&dn>0?dn:0;
     const tr=Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1]));
     if(i<=n){tS+=tr;pS+=pd;mS+=md;if(i<n)continue}
     else{tS=tS-tS/n+tr;pS=pS-pS/n+pd;mS=mS-mS/n+md}
-    const p=tS?100*pS/tS:0,m=tS?100*mS/tS:0;
-    dx.push({i,d:p+m?100*Math.abs(p-m)/(p+m):0});
+    const p=P[i]=tS?100*pS/tS:0,m=M[i]=tS?100*mS/tS:0,d=p+m?100*Math.abs(p-m)/(p+m):0;
+    if(k<n){s+=d;if(++k===n)a=s/n}else a=(a*(n-1)+d)/n;
+    A[i]=a;
   }
-  if(dx.length<n)return out;
-  let s=0;for(let k=0;k<n;k++)s+=dx[k].d;let a=s/n;out[dx[n-1].i]=a;
-  for(let k=n;k<dx.length;k++){a=(a*(n-1)+dx[k].d)/n;out[dx[k].i]=a}
-  return out;
+  return{p:P,m:M,a:A};
 }
+const adx=(h,l,c,n)=>dmi(h,l,c,n).a;
 function bands(c,n,k){
   const m=sma(c,n),len=c.length,up=new Array(len).fill(null),lo=up.slice(),w=up.slice();
   for(let i=n-1;i<len;i++){
@@ -460,35 +459,22 @@ function analyze(){
   const hi=A.st.lastSH[j],lo=A.st.lastSL[j];
   const an={score,cp,mtf,price,atr:a,ev,j,rsi:I.rsi[j],mh:I.macd.hist[j],ml:I.macd.line[j],adx:I.adx[j],e20:I.e20[j],e50:I.e50[j],e200:I.e200[j],hi,lo,
     pos:hi!=null&&lo!=null&&hi>lo?(price-lo)/(hi-lo):null,lv:levels(I,price,a),liq:liquidity(A,price,a)};
-  S.an=an;S.sig=makeSignal(an);
+  S.an=an;
 }
-function swingSL(dir,price,a,j){
-  const piv=dir>0?S.A.inner.pl:S.A.inner.ph;let ref=null;
-  for(let k=piv.length-1;k>=0;k--){const q=piv[k];if(q.i+3>j)continue;if(dir>0?q.p<price:q.p>price){ref=q.p;break}}
-  if(ref==null)return null;
-  let sl=ref-dir*0.25*a;const ds=Math.abs(price-sl);
-  if(ds<a)sl=price-dir*a;else if(ds>3*a)sl=price-dir*1.5*a;
-  return sl;
+/* entry, stop and targets when no strategy has a fresh signal: 1.5 ATR stop, 1R / 2R / 3R targets */
+function atrPlan(an,dir){
+  const price=an.price,a=an.atr,sl=price-dir*1.5*a,dist=1.5*a;
+  const z=activeZones(dir).filter(z=>dir>0?z.top<price&&price-z.top<2*a:z.bot>price&&z.bot-price<2*a).sort((x,y)=>dir>0?y.top-x.top:x.bot-y.bot)[0];
+  return{dir,entry:price,sl,risk:dist,tp:[1,2,3].map(k=>price+dir*k*dist),lim:z?(dir>0?z.top:z.bot):null,limKind:z?z.kind:null,by:'1.5×ATR'};
 }
-function makeSignal(an){
-  const p=S.p,j=an.j,price=an.price,a=an.atr;
-  let dir=an.score>=p.thr?1:an.score<=-p.thr?-1:0;
-  if((p.side==='long'&&dir<0)||(p.side==='short'&&dir>0))dir=0;
-  if(!dir){
-    const pv=S.A.st.pv,L=pv.L;let up=null,dn=null;
-    for(let k=pv.ph.length-1;k>=0;k--){const q=pv.ph[k];if(q.i+L>j)continue;if(q.p>price){up=q.p;break}}
-    for(let k=pv.pl.length-1;k>=0;k--){const q=pv.pl[k];if(q.i+L>j)continue;if(q.p<price){dn=q.p;break}}
-    if(up==null&&an.lv.above[0])up=an.lv.above[0].p;
-    if(dn==null&&an.lv.below[0])dn=an.lv.below[0].p;
-    return{dir:0,up,dn};
-  }
-  let sl=null,slKind=p.slAtr+'×ATR';
-  if(p.slMode==='str'){sl=swingSL(dir,price,a,j);slKind='swing'}
-  if(sl==null){sl=price-dir*(p.slMode==='str'?1.5:p.slAtr)*a;if(p.slMode==='str')slKind='1.5×ATR'}
-  const dist=Math.abs(price-sl);
-  const z=activeZones(dir).filter(z=>dir>0?z.top<price&&price-z.top<2*a:z.bot>price&&z.bot-price<2*a)
-    .sort((x,y)=>dir>0?y.top-x.top:x.bot-y.bot)[0];
-  return{dir,entry:price,sl,risk:dist,tp:[1,2,3].map(k=>price+dir*k*dist),lim:z?(dir>0?z.top:z.bot):null,limKind:z?z.kind:null,slKind};
+/* no trade: the closest swing levels whose break would change the picture */
+function waitLevels(an){
+  const pv=S.A.st.pv,L=pv.L,j=an.j,price=an.price;let up=null,dn=null;
+  for(let k=pv.ph.length-1;k>=0;k--){const q=pv.ph[k];if(q.i+L>j)continue;if(q.p>price){up=q.p;break}}
+  for(let k=pv.pl.length-1;k>=0;k--){const q=pv.pl[k];if(q.i+L>j)continue;if(q.p<price){dn=q.p;break}}
+  if(up==null&&an.lv.above[0])up=an.lv.above[0].p;
+  if(dn==null&&an.lv.below[0])dn=an.lv.below[0].p;
+  return{dir:0,up,dn};
 }
 function reasons(){
   const an=S.an,out=[],r=an.rsi;
@@ -507,47 +493,4 @@ function reasons(){
   if(hv.length)out.push([an.mtf>0.15?'p':an.mtf<-0.15?'n':'','Katta taymfreymlar: '+hv.map(t=>t.label+' '+arrow(S.mtf[t.id].v)).join(', ')]);
   if(an.pos!=null)out.push(an.pos<0.5?['p','Narx diskont zonasida (diapazonning arzon yarmi)']:['n','Narx premium zonasida (diapazonning qimmat yarmi)']);
   return out;
-}
-
-/* ---------- backtest ---------- */
-const ALL_ON={trend:true,str:true,mom:true,zone:true};
-const PRE={
-  bal:{thr:35,slMode:'atr',slAtr:1.5,tpR:2,side:'both',en:ALL_ON},
-  strong:{thr:55,slMode:'atr',slAtr:2,tpR:2,side:'both',en:ALL_ON},
-  smc:{thr:25,slMode:'atr',slAtr:2.5,tpR:1.5,side:'both',en:{trend:false,str:true,mom:true,zone:true}},
-  scalp:{thr:25,slMode:'atr',slAtr:1,tpR:1.5,side:'both',en:ALL_ON}
-};
-const PRE_NAME={bal:'Muvozanatli',strong:'Faqat kuchli signallar',smc:'SMC (struktura + zona)',scalp:'Tezkor (skalping)'};
-function backtest(p){
-  const A=S.A,I=A.I,d=S.data,n=d.length,sc=new Array(n).fill(null);
-  if(!(p.en.trend||p.en.str||p.en.mom||p.en.zone))return{trades:[],err:'Kamida bitta koʻrsatkichni tanlang.'};
-  for(let j=0;j<n;j++){const cp=comps(A,j);if(cp.trend==null||cp.mom==null||I.atr[j]==null)continue;sc[j]=scoreOf(cp,null,p.en)}
-  const piv={1:A.inner.pl,'-1':A.inner.ph};
-  const trades=[];let pos=null;
-  const exitCheck=j=>{
-    const b=d[j],hitSL=pos.dir>0?b.l<=pos.sl:b.h>=pos.sl,hitTP=pos.dir>0?b.h>=pos.tp:b.l<=pos.tp;
-    if(hitSL||hitTP){pos.xi=j;pos.xp=hitSL?pos.sl:pos.tp;pos.r=hitSL?-1:p.tpR;trades.push(pos);pos=null}
-  };
-  for(let j=2;j<n;j++){
-    if(pos){exitCheck(j);continue}
-    const s1=sc[j-1],s0=sc[j-2];if(s1==null||s0==null)continue;
-    let dir=0;
-    if(s1>=p.thr&&s0<p.thr&&p.side!=='short')dir=1;
-    else if(s1<=-p.thr&&s0>-p.thr&&p.side!=='long')dir=-1;
-    if(!dir)continue;
-    const a=I.atr[j-1],entry=d[j].o;let sl=entry-dir*p.slAtr*a;
-    if(p.slMode==='str'){
-      const list=piv[dir];let ref=null;sl=entry-dir*1.5*a;
-      for(let k=list.length-1;k>=0;k--){const q=list[k];if(q.i+3>j-1)continue;if(dir>0?q.p<entry:q.p>entry){ref=q.p;break}}
-      if(ref!=null){sl=ref-dir*0.25*a;const ds=Math.abs(entry-sl);if(ds<a)sl=entry-dir*a;else if(ds>3*a)sl=entry-dir*1.5*a}
-    }
-    const risk=Math.abs(entry-sl);if(!(risk>0))continue;
-    pos={dir,ei:j,ep:entry,sl,tp:entry+dir*p.tpR*risk,risk,xi:null,xp:null,r:null};
-    exitCheck(j);
-  }
-  const open=pos,closed=trades,wins=closed.filter(t=>t.r>0),loss=closed.filter(t=>t.r<=0);
-  const gw=wins.reduce((s,t)=>s+t.r,0),gl=-loss.reduce((s,t)=>s+t.r,0);
-  let eq=0,peak=0,dd=0,streak=0,ms=0;const curve=[0];
-  for(const t of closed){eq+=t.r;curve.push(eq);peak=Math.max(peak,eq);dd=Math.max(dd,peak-eq);if(t.r<=0){streak++;ms=Math.max(ms,streak)}else streak=0}
-  return{trades:closed,open,n:closed.length,wr:closed.length?wins.length/closed.length:0,pf:gl?gw/gl:(gw?Infinity:0),net:eq,avg:closed.length?eq/closed.length:0,dd,ms,curve,from:d[0].t,to:d[n-1].t,bars:n,p};
 }

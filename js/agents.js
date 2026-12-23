@@ -1,15 +1,15 @@
 'use strict';
 /* Magnate FX · analysis agents
-   Six rule-based agents read the same chart data from different angles; a chief agent combines them.
-   The deep AI write-up is handed to Claude with every number the agents used. */
+   Rule-based agents read the chart from different angles, the council counts what every named strategy says right now,
+   and the chief turns it all into one verdict with a plan. The written AI analysis is handed to Claude with every number used. */
 
-const AG_IC={trend:'i-up',smc:'i-blocks',mom:'i-pulse',mtf:'i-layers',risk:'i-shield',bt:'i-flask',chief:'i-crown'};
+const AG_IC={trend:'i-up',smc:'i-blocks',mom:'i-pulse',mtf:'i-layers',risk:'i-shield',bt:'i-flask',council:'i-strat',chief:'i-crown'};
 function agentOf(key,name,role,s,R){
   const v=s>.15?['BUY','up']:s<-.15?['SELL','dn']:['NEYTRAL','mute'];
   return{key,name,role,s,R,tag:v[0],tagCls:v[1],conf:Math.round(Math.abs(s)*100)};
 }
 function agentsRun(){
-  const an=S.an,A=S.A,I=A.I,j=an.j,price=an.price,a=an.atr,out=[];
+  const an=S.an,A=S.A,I=A.I,j=an.j,price=an.price,a=an.atr,out=[]; /* order: trend, smc, momentum, higher timeframes, risk, reviewer */
   /* 1 · trend */
   {
     let s=0;const R=[];
@@ -73,87 +73,87 @@ function agentsRun(){
     R.push('Volatillik '+lvl.toLowerCase()+': ATR '+fmt(a)+' (odatdagidan '+Math.round(ratio*100)+'%)');
     const bw=I.bb.w[j],ws=I.bb.w.slice(-120).filter(v=>v!=null).sort((x,y)=>x-y);
     if(bw!=null&&ws.length>30){const rk=ws.findIndex(v=>v>=bw)/ws.length;if(rk<.15)R.push('Bollinger siqilgan — kuchli harakat oldidan boʻlishi mumkin');else if(rk>.85)R.push('Bollinger keng ochilgan — harakat allaqachon katta')}
-    const g=S.sig,dist=g&&g.dir?g.risk:1.5*a,st=accStats(),m=S.m,per=dist*m.cs*conv(m,price),lot=per>0?Math.floor(st.eq*.01/per*100)/100:0;
+    const g=S.sig,dist=g&&g.dir?g.risk:1.5*a,cap=TRADER?accStats().eq:1000,m=S.m,per=dist*m.cs/(m.q==='JPY'?price:1),lot=per>0?Math.floor(cap*.01/per*100)/100:0;
     R.push('Stop-loss masofasi: '+fmt(dist)+' ('+(dist/price*100).toFixed(2)+'%)');
-    R.push(lot>=.01?'1% risk uchun lot: '+lot.toFixed(2)+' (demo kapital '+usd(st.eq)+')':'1% risk uchun 0.01 lot ham katta — kapital yoki SL ni oʻzgartiring');
+    R.push(lot>=.01?'1% risk uchun lot: '+lot.toFixed(2)+' ('+(TRADER?'demo kapital '+usd(cap):'har $1,000 kapitalga')+')':(TRADER?'':'$1,000 kapitalda ')+'1% risk uchun 0.01 lot ham katta');
     if(marketClosed(m))R.push('Real bozor hozir yopiq — narx 24/7 bozordan, ochilishda farq boʻlishi mumkin');
     out.push(Object.assign(agentOf('risk','Risk menejeri','Volatillik · stop · lot hajmi',0,R),{tag:'RISK '+lvl,tagCls:ratio>1.4?'dn':ratio<.75?'up':'gold',lot,lvl}));
   }
-  /* 6 · backtest reviewer */
+  /* 6 · reviewer: how the strategies did on this chart */
   {
-    const b=S.bt,R=[];let tag='—',cls='mute',rel=1;
-    if(b&&b.n){
-      const pf=b.pf===Infinity?99:b.pf;
-      R.push('«'+PRE_NAME[S.p.preset]+'»: '+b.n+' savdo, '+Math.round(b.wr*100)+'% yutuq, PF '+(b.pf===Infinity?'∞':b.pf.toFixed(2)));
-      R.push('Natija '+sn(b.net,1)+'R, eng katta pasayish −'+b.dd.toFixed(1)+'R ('+b.bars+' sham)');
-      if(b.n<12){tag='MAʼLUMOT KAM';rel=.85;R.push('Savdolar soni kam — xulosaga ishonch past')}
-      else if(pf>=1.3){tag='ISHONCHLI';cls='up'}
-      else if(pf>=1){tag='OʻRTACHA';cls='gold';rel=.9}
-      else{tag='ZARARLI';cls='dn';rel=.6;R.push('Diqqat: bu strategiya shu grafikda soʻnggi davrda zarar koʻrsatgan')}
-    }else{R.push('Bu sozlamalar bilan tarixda savdo topilmadi');rel=.85}
-    out.push(Object.assign(agentOf('bt','Tekshiruvchi agent','Strategiyani tarixda sinash',0,R),{tag,tagCls:cls,rel}));
+    const R=[];let tag='SINAMOQDA',cls='mute';
+    if(ST.done>=ALL_ST){
+      const L=rankRows().filter(r=>r.st.n>=8),good=L.filter(r=>r.st.net>0).length,top=topStrats(3),k=good/(L.length||1);
+      R.push(L.length+' strategiyadan '+good+' tasi bu grafikda foyda bilan chiqqan');
+      if(top.length)R.push('Eng yaxshilari: '+top.map(r=>S_BY[r.id].name+' ('+r.grade+')').join(', '));
+      if(ST.net)R.push(ST.net.useful?'Neyron tarmoq yangi maʼlumotda yaxshi signallarni ajrata oldi (oʻrtacha '+sn(ST.net.top,2)+'R)':'Neyron tarmoq bu grafikda barqaror qonuniyat topmadi');
+      [tag,cls]=k>.5?['QULAY','up']:k>.3?['OʻRTACHA','gold']:['QIYIN BOZOR','dn'];
+    }else R.push(ALL_ST+' ta strategiya tarixda sinalyapti: '+ST.done+' tasi tayyor');
+    out.push(Object.assign(agentOf('bt','Tekshiruvchi agent','Strategiyalarni tarixda sinash',0,R),{tag,tagCls:cls}));
   }
-  const vote=out.slice(0,4),buy=vote.filter(x=>x.s>.15).length,sell=vote.filter(x=>x.s<-.15).length;
-  const conf=Math.round(clamp(Math.abs(an.score)*out[5].rel*(out[4].lvl==='YUQORI'?.85:1),0,100));
-  return{list:out,chief:{dir:S.sig?S.sig.dir:0,score:an.score,conf,buy,sell,neu:vote.length-buy-sell,lot:out[4].lot}};
+  return out;
+}
+/* one verdict: half from the agents' score, half from the council of strategies */
+function brain(){
+  if(!S.an){S.ag=null;return}
+  const an=S.an,c=council(),score=clamp(c?.5*an.score+50*c.v:an.score,-100,100),dir=score>=25?1:score<=-25?-1:0;
+  if(!dir)S.sig=waitLevels(an);
+  else{
+    const b=c&&(dir>0?c.buy:c.sell).find(r=>r.grade>=55&&r.now.ago<=8&&(an.price-r.now.sl)*dir>.4*an.atr&&(an.price-r.now.sl)*dir<4*an.atr);
+    if(b){const k=(an.price-b.now.sl)*dir;S.sig={dir,entry:an.price,sl:b.now.sl,risk:k,tp:[1,2,3].map(q=>an.price+dir*q*k),lim:null,by:S_BY[b.id].name,id:b.id,grade:b.grade}}
+    else S.sig=atrPlan(an,dir);
+  }
+  const list=agentsRun(),vote=list.slice(0,4),risk=list[4];
+  S.ag={list,council:c,chief:{dir,score,conf:Math.round(Math.abs(score)*(risk.lvl==='YUQORI'?.85:1)),buy:vote.filter(x=>x.s>.15).length,sell:vote.filter(x=>x.s<-.15).length,lot:risk.lot}};
 }
 function marketClosed(m){
   if(!m||m.cat==='crypto')return false;
   const n=new Date(),d=n.getUTCDay(),h=n.getUTCHours();
   return d===6||(d===5&&h>=21)||(d===0&&h<22);
 }
-function ring(v,col){
-  const C=2*Math.PI*24;
-  return '<div class="ring" title="Ishonch darajasi"><div class="rg"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a303c" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="'+col+'" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+(C*v/100).toFixed(1)+' '+C.toFixed(1)+'"/></svg><b class="num">'+v+'</b></div><small>ishonch</small></div>';
-}
 const lr=(k,v,cls)=>'<div class="lr"><span>'+k+'</span><b class="num '+(cls||'')+'">'+v+'</b></div>';
-function tvNote(){return '<div class="aiw"><p class="empty">Bu bozor TradingView grafigida koʻrsatilmoqda. Magnate tahlili, AI agentlar va demo savdo jonli maʼlumotimiz bor bozorlarda ishlaydi: oltin, forex (EUR, GBP, JPY), neft, indekslar, aksiyalar va kripto.</p></div>'}
+function tvNote(){return '<p class="empty">Bu bozor TradingView grafigida ochilgan. Strategiyalar va AI tahlil jonli maʼlumotimiz bor bozorlarda ishlaydi: oltin, kumush, neft, EUR/USD, GBP/USD, USD/JPY, indekslar, aksiyalar va kripto.</p>'}
 function renderAI(){
-  const el=$('p-ai');
-  if(S.mode==='tv'){el.innerHTML=tvNote();S.ag=null;return}
-  if(!S.an||!S.sig){el.innerHTML='<p class="empty">Agentlar tahlil qilmoqda…</p>';return}
-  const r=agentsRun();S.ag=r;const c=r.chief,g=S.sig,m=S.m,sub=esc(m.sym)+' · '+S.tf.label;
-  const col=c.dir>0?UP:c.dir<0?DN:'#8b93a5';
-  const vb=c.buy+c.sell+c.neu||1;
-  let h='<div class="aiw"><div class="chief"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC.chief+'"/></svg></div><div class="an"><b>Bosh agent</b><small>6 agent xulosasi · '+sub+'</small></div></div>'+
-    '<div class="dec"><div><div class="big '+(c.dir>0?'up':c.dir<0?'dn':'mute')+'">'+(c.dir>0?'BUY':c.dir<0?'SELL':'KUTISH')+'</div><div class="sub">'+(c.dir>0?'Sotib olish ustun':c.dir<0?'Sotish ustun':'Aniq signal yoʻq — kuzatamiz')+' · baho '+sn(c.score)+'/100</div></div>'+ring(c.conf,col)+'</div>'+
-    '<div class="votes" aria-hidden="true"><i style="width:'+(c.buy/vb*100)+'%;background:var(--up)"></i><i style="width:'+(c.neu/vb*100)+'%;background:#3a404d"></i><i style="width:'+(c.sell/vb*100)+'%;background:var(--dn)"></i></div>'+
-    '<div class="vlab"><span class="up">BUY: '+c.buy+'</span><span>Neytral: '+c.neu+'</span><span class="dn">SELL: '+c.sell+'</span></div>';
-  if(g.dir){
-    h+='<div class="plan">'+lr('Kirish (hozirgi narx)',fmt(g.entry))+(g.lim!=null?lr('Yoki limit ('+g.limKind+' zonasi)',fmt(g.lim),'mute'):'')+lr('Stop-loss ('+g.slKind+')',fmt(g.sl),'dn')+
-      lr('TP1 · 1R',fmt(g.tp[0]),'up')+lr('TP2 · 2R',fmt(g.tp[1]),'up')+lr('TP3 · 3R',fmt(g.tp[2]),'up')+(c.lot>=.01?lr('Lot (1% risk, demo)',c.lot.toFixed(2)):'')+'</div>'+
-      '<p class="rr">Risk '+fmt(g.risk)+' ('+(g.risk/S.an.atr).toFixed(1)+'×ATR) · Risk/foyda 1:1 · 1:2 · 1:3</p>';
-  }else{
-    h+='<div class="plan">'+lr('Narx shundan yuqorida yopilsa — BUY ehtimoli',fmt(g.up),'up')+lr('Narx shundan pastda yopilsa — SELL ehtimoli',fmt(g.dn),'dn')+'</div>'+
-      '<p class="rr">Signal uchun baho kamida ±'+S.p.thr+' boʻlishi kerak («'+esc(PRE_NAME[S.p.preset])+'» sozlamasi).</p>';
-  }
-  h+='<div class="abtns">'+(g.dir?'<button class="btn gold wide" type="button" id="aiOrder"><svg class="ic"><use href="#i-bolt"/></svg>Signal boʻyicha demo buyurtma</button>':'')+
-    '<a class="btn" id="aiClaude" href="'+esc(claudeUrl(r))+'" target="_blank" rel="noopener"><svg class="ic"><use href="#i-ai"/></svg>Claude AI tahlili</a>'+
-    '<button class="btn" type="button" id="aiTg"><svg class="ic"><use href="#i-tg"/></svg>Telegram uchun</button></div>'+
-    '<textarea class="cp" id="aiBox" hidden readonly aria-label="Telegram matni"></textarea></div>';
+  brain();
+  const el=$('p-ai');if(!el||el.hidden)return;
+  if(S.mode==='tv'){el.innerHTML=tvNote();return}
+  if(!S.ag){el.innerHTML='<p class="empty">Agentlar tahlil qilmoqda…</p>';return}
+  const r=S.ag,c=r.chief,g=S.sig,m=S.m,cn=r.council,cls=c.dir>0?'up':c.dir<0?'dn':'mute';
+  let h='<div class="aiw"><section class="chief"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC.chief+'"/></svg></div><div class="an"><b>Bosh agent xulosasi</b><small>'+esc(m.sym)+' · '+S.tf.label+(cn?' · '+(cn.buy.length+cn.sell.length)+' strategiya ovozi bilan':'')+'</small></div></div>'+
+    '<div class="dec"><b class="big '+cls+'">'+(c.dir>0?'BUY':c.dir<0?'SELL':'KUTISH')+'</b><p>'+(c.dir>0?'Sotib olish tomoni ustun.':c.dir<0?'Sotish tomoni ustun.':'Aniq ustunlik yoʻq, kuzatamiz.')+' Umumiy baho '+sn(c.score)+' (−100 dan +100 gacha)</p></div>'+
+    '<div class="vtrack" role="img" aria-label="Umumiy baho '+sn(c.score)+'"><div class="vmark" style="left:'+(50+c.score/2).toFixed(1)+'%"></div></div><div class="vlab2 num"><span>SELL</span><span>BUY</span></div>';
+  if(g.dir)h+='<div class="plan">'+lr('Kirish (hozirgi narx)',fmt(g.entry))+(g.lim!=null?lr('Yoki limit ('+g.limKind+' zonasi)',fmt(g.lim),'mute'):'')+lr('Stop-loss',fmt(g.sl),'dn')+lr('TP1 · 1R',fmt(g.tp[0]),'up')+lr('TP2 · 2R',fmt(g.tp[1]),'up')+lr('TP3 · 3R',fmt(g.tp[2]),'up')+(TRADER&&c.lot>=.01?lr('Lot (1% risk, demo)',c.lot.toFixed(2)):'')+'</div>'+
+      '<p class="rr">Reja asosi: '+(g.id?esc(g.by)+' strategiyasi, ball '+g.grade:'stop '+g.by)+'</p>';
+  else h+='<div class="plan">'+lr('Shundan yuqorida yopilsa, BUY kuchayadi',fmt(g.up),'up')+lr('Shundan pastda yopilsa, SELL kuchayadi',fmt(g.dn),'dn')+'</div>';
+  h+='<div class="abtns">'+(TRADER&&g.dir?'<button class="btn gold wide" type="button" id="aiOrder"><svg class="ic"><use href="#i-bolt"/></svg>Shu reja bilan demo savdo</button>':'')+
+    '<a class="btn" id="aiClaude" href="'+esc(claudeUrl())+'" target="_blank" rel="noopener"><svg class="ic"><use href="#i-ai"/></svg>Claude AI tahlili</a><button class="btn" type="button" id="aiTg"><svg class="ic"><use href="#i-tg"/></svg>Telegram uchun</button></div>'+
+    '<textarea class="cp" id="aiBox" hidden readonly aria-label="Telegram matni"></textarea></section>';
+  const col=(t,L,k)=>'<div><h4 class="'+k+'">'+t+' · '+L.length+'</h4>'+(L.length?L.slice(0,7).map(x=>'<button type="button" data-st-pick="'+x.id+'"><span>'+esc(S_BY[x.id].name)+'</span><b class="num '+gradeCls(x.grade)+'">'+x.grade+'</b></button>').join(''):'<p class="mute">yoʻq</p>')+'</div>';
+  h+='<section class="card"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC.council+'"/></svg></div><div class="an"><b>Strategiyalar kengashi</b><small>Hozir ochiq signali bor strategiyalar va ularning bali</small></div></div>'+
+    (cn?'<div class="cncl">'+col('BUY',cn.buy,'up')+col('SELL',cn.sell,'dn')+'</div>':ST.done<ALL_ST?progHTML():'<p class="mute">Hozir ochiq signal yoʻq.</p>')+'</section>';
   for(const a of r.list){
-    const bar=a.key==='risk'||a.key==='bt'?'':'<div class="cbar"><i style="width:'+Math.max(4,a.conf)+'%;background:'+(a.s>.15?UP:a.s<-.15?DN:'#5f6779')+'"></i></div>';
-    h+='<div class="card"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC[a.key]+'"/></svg></div><div class="an"><b>'+a.name+'</b><small>'+a.role+'</small></div>'+
-      '<span class="pill '+a.tagCls+'">'+a.tag+(a.key!=='risk'&&a.key!=='bt'&&a.tag!=='NEYTRAL'?' '+a.conf+'%':'')+'</span></div>'+bar+
-      '<ul class="why">'+a.R.map(t=>'<li class="'+(a.key==='risk'||a.key==='bt'?'':a.s>.15?'p':a.s<-.15?'n':'')+'">'+esc(t)+'</li>').join('')+'</ul></div>';
+    const plain=a.key==='risk'||a.key==='bt',bar=plain?'':'<div class="cbar"><i style="width:'+Math.max(4,a.conf)+'%;background:'+(a.s>.15?UP:a.s<-.15?DN:'#5f6779')+'"></i></div>';
+    h+='<section class="card"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC[a.key]+'"/></svg></div><div class="an"><b>'+a.name+'</b><small>'+a.role+'</small></div>'+
+      '<span class="pill '+a.tagCls+'">'+a.tag+(!plain&&a.tag!=='NEYTRAL'?' '+a.conf+'%':'')+'</span></div>'+bar+
+      '<ul class="why">'+a.R.map(t=>'<li class="'+(plain?'':a.s>.15?'p':a.s<-.15?'n':'')+'">'+esc(t)+'</li>').join('')+'</ul></section>';
   }
-  h+='<p class="ainote">Agentlar qoidalar (algoritm) asosida ishlaydi va har 5 soniyada qayta hisoblanadi. Toʻliq AI xulosa uchun «Claude AI tahlili» tugmasi barcha raqamlarni Claude ga yuboradi. Bu moliyaviy maslahat emas — riskni oʻzingiz boshqaring.</p></div>';
-  const keepScroll=el.scrollTop;el.innerHTML=h;el.scrollTop=keepScroll;
+  h+='<p class="ainote">Agentlar qoidalar va shu brauzerda oʻqitilgan kichik neyron tarmoq bilan ishlaydi. «Claude AI tahlili» barcha raqamlarni Claude ga yuborib, yozma xulosa oladi. Bu moliyaviy maslahat emas.</p></div>';
+  const keep=el.scrollTop,bx=$('aiBox'),txt=bx&&!bx.hidden?bx.value:null;el.innerHTML=h;el.scrollTop=keep;if(txt){$('aiBox').hidden=false;$('aiBox').value=txt}
   const ob=$('aiOrder');if(ob)ob.onclick=()=>openTicket({dir:g.dir,sl:g.sl,tp:g.tp[1],vol:c.lot>=.01?c.lot:.01});
   $('aiTg').onclick=()=>copyText(tgText(),$('aiTg'),$('aiBox'));
 }
 function tgText(){
   const g=S.sig,an=S.an,m=S.m,tf=S.tf.label,L=[];
-  const base=location.origin+location.pathname;
-  const link=base+'#'+m.id+'-'+S.tf.id;
+  const link=new URL(BASE||'./',location.href).href.split('#')[0].replace(/index\.html$/,'')+'#'+m.id+'-'+S.tf.id;
   if(g.dir){
     L.push('🎩 Magnate FX · '+m.sym+' · '+tf,'',(g.dir>0?'🟢 BUY':'🔴 SELL')+' — '+fmt(g.entry));
+    if(g.id)L.push('📐 Strategiya: '+g.by+' (ball '+g.grade+'/100)');
     if(g.lim!=null)L.push('↪️ Limit: '+fmt(g.lim)+' ('+g.limKind+')');
-    L.push('⛔ SL: '+fmt(g.sl),'🎯 TP1: '+fmt(g.tp[0]),'🎯 TP2: '+fmt(g.tp[1]),'🎯 TP3: '+fmt(g.tp[2]),'','📊 Signal kuchi: '+Math.round(Math.abs(an.score))+'/100');
+    L.push('⛔ SL: '+fmt(g.sl),'🎯 TP1: '+fmt(g.tp[0]),'🎯 TP2: '+fmt(g.tp[1]),'🎯 TP3: '+fmt(g.tp[2]),'','📊 Signal kuchi: '+S.ag.chief.conf+'/100');
   }else{
     L.push('🎩 Magnate FX · '+m.sym+' · '+tf,'','⏳ Hozircha kutamiz','⬆️ '+fmt(g.up)+' dan yuqorida yopilsa — BUY','⬇️ '+fmt(g.dn)+' dan pastda yopilsa — SELL');
   }
-  if(S.ag){const c=S.ag.chief;L.push('🤖 Agentlar: BUY '+c.buy+' · SELL '+c.sell+' · neytral '+c.neu)}
+  if(S.ag&&S.ag.council){const c=S.ag.council;L.push('🤖 Strategiyalar: BUY '+c.buy.length+' · SELL '+c.sell.length)}
   const hv=higherTFs().filter(t=>S.mtf[t.id]&&S.mtf[t.id].v!=null);
   L.push('🧭 Trend: '+(an.e200!=null?(an.price>an.e200?'yuqoriga':'pastga'):'—')+(hv.length?' · '+hv.map(t=>t.label+' '+arrow(S.mtf[t.id].v)).join(' '):'')+(an.rsi!=null?' · RSI '+an.rsi.toFixed(0):''));
   L.push('','⚠️ Moliyaviy maslahat emas. Riskni boshqaring.','🔗 '+link);
@@ -170,20 +170,22 @@ async function copyText(t,btn,box){
   }
   setTimeout(()=>{btn.innerHTML=old},2200);
 }
-function claudeUrl(r){
+function claudeUrl(){
   const an=S.an,g=S.sig,m=S.m;if(!an)return 'https://claude.ai/new';
   const hv=MTF_IDS.map(tfById).filter(t=>S.mtf[t.id]&&S.mtf[t.id].v!=null).map(t=>t.label+' '+arrow(S.mtf[t.id].v)).join(', ');
   const zs=activeZones(1).concat(activeZones(-1)).slice(-4).map(z=>z.kind+(z.dir>0?' talab ':' taklif ')+fmt(z.bot)+'–'+fmt(z.top)).join('; ');
-  const ag=r?r.list.map(a=>'- '+a.name+' ['+a.tag+']: '+a.R.join('; ')).join('\n'):'';
-  const p=['Sen tajribali treyder-tahlilchisan. '+m.name+' ('+m.sym+') uchun '+S.tf.label+' taymfreymda qisqa va aniq texnik tahlil yoz, oʻzbek tilida (lotin yozuvi): trend, struktura (BOS/CHoCH), muhim darajalar, yuqoriga va pastga ssenariylar, risklar. Quyidagi agentlar xulosasini tanqidiy tekshir, oxirida savdo rejasi (kirish, SL, TP) ber va bu moliyaviy maslahat emasligini eslat.',
+  const r=S.ag,ag=r?r.list.map(a=>'- '+a.name+' ['+a.tag+']: '+a.R.join('; ')).join('\n'):'',cn=r&&r.council;
+  const nm=L=>L.slice(0,8).map(x=>S_BY[x.id].name+' (ball '+x.grade+', '+x.now.ago+' sham oldin)').join(', ')||'yoʻq';
+  const st=ST.on.map(id=>{const q=ST.res[id];return q&&!q.na?'- '+S_BY[id].name+': '+stateOf(q).long+(q.open?' Kirish '+fmt(q.open.ep)+', stop '+fmt(q.open.sl)+(q.open.tp!=null?', maqsad '+fmt(q.open.tp):''):'')+' Tarixda '+statLine(q)+', '+sn(q.st.net,1)+'R':''}).filter(Boolean).join('\n');
+  const p=['Sen tajribali treyder-tahlilchisan. '+m.name+' ('+m.sym+') uchun '+S.tf.label+' taymfreymda qisqa va aniq texnik tahlil yoz, oʻzbek tilida (lotin yozuvi): trend, struktura (BOS/CHoCH), muhim darajalar, yuqoriga va pastga ssenariylar, risklar. Quyidagi strategiyalar va agentlar xulosasini tanqidiy tekshir, oxirida savdo rejasi (kirish, SL, TP) ber va bu moliyaviy maslahat emasligini eslat.',
     '','Maʼlumotlar (Magnate FX, '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC, manba: '+S.srcFull+'):',
     '- Narx: '+fmt(an.price)+'; EMA20/50/200: '+fmt(an.e20)+' / '+fmt(an.e50)+' / '+fmt(an.e200),
     '- RSI14: '+(an.rsi!=null?an.rsi.toFixed(1):'—')+'; MACD: '+(an.ml!=null?an.ml.toFixed(4):'—')+' (gist. '+(an.mh!=null?an.mh.toFixed(4):'—')+'); ATR14: '+fmt(an.atr)+'; ADX: '+(an.adx!=null?an.adx.toFixed(1):'—'),
     '- Soʻnggi struktura: '+(an.ev?an.ev.type+' '+(an.ev.dir>0?'yuqoriga':'pastga')+' '+fmt(an.ev.p):'yoʻq')+'; swing diapazon '+fmt(an.lo)+' – '+fmt(an.hi),
     '- Qarshilik: '+(an.lv.above.map(x=>fmt(x.p)).join(', ')||'—')+'; qoʻllab-quvvatlash: '+(an.lv.below.map(x=>fmt(x.p)).join(', ')||'—'),
     '- Faol SMC zonalar: '+(zs||'—')+'; taymfreymlar: '+(hv||'—'),
-    '- Avtomatik baho: '+an.score.toFixed(0)+'/100 '+(g.dir?(g.dir>0?'BUY':'SELL')+', kirish '+fmt(g.entry)+', SL '+fmt(g.sl)+', TP '+g.tp.map(x=>fmt(x)).join(' / '):'neytral'),
-    '','Agentlar:',ag].join('\n');
+    '- Avtomatik baho: '+(r?r.chief.score:an.score).toFixed(0)+'/100 '+(g.dir?(g.dir>0?'BUY':'SELL')+', kirish '+fmt(g.entry)+', SL '+fmt(g.sl)+', TP '+g.tp.map(x=>fmt(x)).join(' / '):'neytral'),
+    '','Grafikdagi strategiyalar:',st||'—','','Hozir ochiq signallar: BUY — '+(cn?nm(cn.buy):'—')+'. SELL — '+(cn?nm(cn.sell):'—')+'.','','Agentlar:',ag].join('\n');
   return 'https://claude.ai/new?q='+encodeURIComponent(p.slice(0,6000));
 }
 
@@ -194,7 +196,7 @@ function cbar(label,v){
   return '<div class="cb"><span>'+label+'</span><div class="bar"><i style="left:'+left+'%;width:'+w+'%;background:'+col+'"></i></div><b class="num" style="color:'+col+'">'+(v>0?'+':'')+v.toFixed(2)+'</b></div>';
 }
 function renderAnalysis(){
-  const el=$('p-ana');
+  const el=$('p-ana');if(!el||el.hidden)return;
   if(S.mode==='tv'){el.innerHTML=tvNote();return}
   const an=S.an;if(!an){el.innerHTML='<p class="empty">Tahlil tayyorlanmoqda…</p>';return}
   const [vt,vc]=verdict(an.score);

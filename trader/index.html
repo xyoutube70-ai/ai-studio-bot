@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="uz" data-app="trader" data-base="../" data-v="5">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Magnate Trader — AI robotli treding ilovasi</title>
+<meta name="description" content="Magnate Trader: kotirovkalar, grafik, demo savdo, tarix va AI robotlar bitta ilovada. 60 ta mashhur strategiyadan robot yarating.">
+<link rel="canonical" href="https://xyoutube70-ai.github.io/ai-studio-bot/trader/">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Magnate Trader">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="Magnate Trader — AI robotli treding ilovasi">
+<meta property="og:image" content="https://raw.githubusercontent.com/xyoutube70-ai/ai-studio-bot/sayt/og.jpg">
+<meta name="theme-color" content="#0b0d11">
+<link rel="icon" href="../icons/t-favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../icons/t-icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../icons/t-apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../css/app.css?v=5">
+</head>
+<body data-view="chart">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gold-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dea0"/><stop offset=".55" stop-color="#e2b55c"/><stop offset="1" stop-color="#b98633"/></linearGradient>
+  </defs>
+  <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="8.5" fill="url(#gold-g)"/><path d="M8.6 22.6V10.3l7.4 8.2 7.4-8.2v12.3" fill="none" stroke="#15120b" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="logo-t" viewBox="0 0 32 32"><rect width="32" height="32" rx="8.5" fill="#15181f"/><rect x=".6" y=".6" width="30.8" height="30.8" rx="8" fill="none" stroke="url(#gold-g)" stroke-width="1.2"/><path d="M8 21.4V11.6l5.2 5.7 5.2-5.7" fill="none" stroke="url(#gold-g)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.4 8.4v3M23.4 20.6v3" stroke="#1fc28b" stroke-width="1.8" stroke-linecap="round"/><rect x="21.2" y="11.4" width="4.4" height="9.2" rx="1.2" fill="#1fc28b"/></symbol>  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21"/><circle cx="12" cy="12" r="1.3"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="1.9"/><circle cx="18.5" cy="5.5" r="1.9"/><path d="M6.9 17.1L17.1 6.9"/></symbol>
+  <symbol id="i-ray" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="1.9"/><path d="M6.9 17.1L21 3M15.5 3H21v5.5"/></symbol>
+  <symbol id="i-hline" viewBox="0 0 24 24"><path d="M2.5 12h7.6M13.9 12h7.6"/><circle cx="12" cy="12" r="1.9"/></symbol>
+  <symbol id="i-rect" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/><circle cx="4" cy="6" r="1.4"/><circle cx="20" cy="18" r="1.4"/></symbol>
+  <symbol id="i-fib" viewBox="0 0 24 24"><path d="M3 5h18M3 9.7h18M3 14.3h18M3 19h18"/><path d="M6.5 19L17.5 5" stroke-dasharray="2.2 2.2"/></symbol>
+  <symbol id="i-long" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="9" rx="1.2"/><rect x="4" y="12.5" width="16" height="8" rx="1.2"/><path d="M12 10V6M10 8l2-2 2 2"/></symbol>
+  <symbol id="i-short" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="8" rx="1.2"/><rect x="4" y="11.5" width="16" height="9" rx="1.2"/><path d="M12 14v4M10 16l2 2 2-2"/></symbol>
+  <symbol id="i-measure" viewBox="0 0 24 24"><path d="M3.8 16.8L16.8 3.8l3.4 3.4L7.2 20.2z"/><path d="M8 12.6l1.8 1.8M10.8 9.8l1.8 1.8M13.6 7l1.8 1.8"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 3.5v7.5a6 6 0 0 0 12 0V3.5"/><path d="M6 8h3.6M14.4 8H18M9.6 3.5V11a2.4 2.4 0 0 0 4.8 0V3.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.4 7l1 13h9.2l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-candles" viewBox="0 0 24 24"><path d="M7 3v3M7 17v4M17 4v4M17 15v5"/><rect x="5" y="6" width="4" height="11" rx="1"/><rect x="15" y="8" width="4" height="7" rx="1"/></symbol>
+  <symbol id="i-hollow" viewBox="0 0 24 24"><path d="M7 3v3M7 17v4M17 4v4M17 15v5"/><rect x="5" y="6" width="4" height="11" rx="1"/><rect x="15" y="8" width="4" height="7" rx="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-ha" viewBox="0 0 24 24"><path d="M7 4v3M7 16v4M17 3v4M17 14v6"/><rect x="5" y="7" width="4" height="9" rx="2"/><rect x="15" y="7" width="4" height="7" rx="2"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M7 4v16M4 8h3M7 16h3M17 4v16M14 7h3M17 13h3"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 4-6 5 4"/></symbol>
+  <symbol id="i-area" viewBox="0 0 24 24"><path d="M3 16l5-6 4 3 4-6 5 4"/><path d="M3 20h18" opacity=".6"/><path d="M8 13.5v6M12 16v4M16 10.5v9.5" opacity=".45"/></symbol>
+  <symbol id="i-ind" viewBox="0 0 24 24"><path d="M10.5 4.3c-2.2-.3-3 .9-3.3 2.9L5.6 19.7"/><path d="M4.4 10.3h6.2M13.2 10.3l6.3 8.4M19.5 10.3l-6.3 8.4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.1-4.2L16.4 4.5a2.1 2.1 0 0 1 3 3L8.2 18.9z"/><path d="M14.4 6.5l3 3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.5 6h12M8.5 12h12M8.5 18h12"/><circle cx="4.2" cy="6" r="1.1"/><circle cx="4.2" cy="12" r="1.1"/><circle cx="4.2" cy="18" r="1.1"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 3.5v17h17"/><path d="M7.5 15l4-5 3 3 5-6"/></symbol>
+  <symbol id="i-trade" viewBox="0 0 24 24"><path d="M7 20V4M3.8 7.2L7 4l3.2 3.2"/><path d="M17 4v16M13.8 16.8L17 20l3.2-3.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M11 3.5l1.9 4.9 4.9 1.9-4.9 1.9L11 17.1l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.3 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 16.5v3h15v-3"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13.5" rx="2.2"/><path d="M3 10.2h18"/><circle cx="16.5" cy="14.8" r="1.2"/><path d="M6 6l9-2.5 1.2 2.5"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.5v11M8 7.5l4-4 4 4"/><path d="M7 11H5.5v9.5h13V11H17"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M21 4L3.2 11l6 2.1M21 4l-3.3 16-8.5-6.9M21 4L9.2 13.1v5.4l2.9-3.1"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/></symbol>
+  <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/><path d="M13 7.5h3.5V11M11 16.5H7.5V13"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3.5h6M10 3.5v6L4.6 19a1.5 1.5 0 0 0 1.3 2.2h12.2a1.5 1.5 0 0 0 1.3-2.2L14 9.5v-6"/><path d="M7.2 15h9.6"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4.5 19h15M5.2 16.5L3.5 7.5l5 4L12 5l3.5 6.5 5-4-1.7 9z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-strat" viewBox="0 0 24 24"><circle cx="6" cy="17.6" r="2.6"/><path d="M15.6 4.2l4.2 4.2M19.8 4.2l-4.2 4.2"/><path d="M8.6 16.4c5.6-.4 1.6-8 6-9"/><path d="M4.6 5.2h5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.6l4.6 4.6L19.2 7.4"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11.5" rx="3"/><path d="M12 8V5M9.4 12.6v1M14.6 12.6v1M9.6 16.4h4.8M2.6 12.4v3.4M21.4 12.4v3.4"/><circle cx="12" cy="4" r="1"/></symbol>
+  <symbol id="i-rank" viewBox="0 0 24 24"><path d="M4 20h16M6 20v-6h3.6v6M10.2 20V7.5h3.6V20M14.4 20v-9.5H18V20"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.2C10 4.6 7 4.4 4 5v13.4c3-.6 6-.4 8 1.2 2-1.6 5-1.8 8-1.2V5c-3-.6-6-.4-8 1.2zM12 6.2v13.4"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4"/><path d="M10.6 18.4h2.8"/></symbol>
+</svg>
+
+<div id="app">
+  <header id="top">
+    <a class="logo" href="./" id="home" aria-label="Magnate Trader, bosh sahifa"><svg class="mark" aria-hidden="true"><use href="#logo-t"/></svg><span class="lt">Magnate <i>Trader</i></span></a>
+    <button class="symbtn" id="symBtn" type="button" aria-label="Bozorni tanlash" aria-haspopup="dialog">
+      <span class="sb-l"><b id="hSym">XAU/USD</b><small id="hName">Oltin</small></span>
+      <span class="sb-r"><b id="hPx" class="num">—</b><small id="hChg" class="num">—</small></span>
+      <svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg>
+    </button>
+    <div class="tfs dk" data-tfs role="group" aria-label="Taymfreym"></div>
+    <button class="hb dk" type="button" data-open="typeDlg" title="Grafik turi" aria-label="Grafik turi"><svg class="ic"><use data-typeic href="#i-candles"/></svg></button>
+    <button class="hb dk stb" type="button" data-open="stDlg"><svg class="ic" aria-hidden="true"><use href="#i-strat"/></svg><span>Strategiyalar</span></button>
+    <button class="hb dk" type="button" data-open="indDlg"><svg class="ic" aria-hidden="true"><use href="#i-ind"/></svg><span class="lbl">Indikatorlar</span></button>
+    <span class="grow"></span>
+    <span class="live dk" id="liveBadge"><i class="dot" id="srcDot"></i><span id="srcTxt">Ulanmoqda…</span></span>
+    <button class="acct" type="button" id="acctBtn" data-open="accDlg" aria-label="Demo hisob"><span class="demo">DEMO</span><span class="acct-v"><small>Kapital</small><b id="hEq" class="num">$10,000.00</b></span></button>
+    <button class="hb install" type="button" id="instBtn" hidden><svg class="ic" aria-hidden="true"><use href="#i-install"/></svg><span>Oʻrnatish</span></button>
+  </header>
+
+  <nav id="tools" aria-label="Chizish asboblari"></nav>
+
+  <main id="center">
+    <div id="cbar">
+      <div class="tfs" data-tfs role="group" aria-label="Taymfreym"></div>
+      <button class="hb stb" type="button" data-open="stDlg" aria-label="Strategiyalar"><svg class="ic"><use href="#i-strat"/></svg></button>
+      <button class="hb" type="button" data-open="indDlg" aria-label="Indikatorlar"><svg class="ic"><use href="#i-ind"/></svg></button>
+      <button class="hb" type="button" data-open="typeDlg" aria-label="Grafik turi"><svg class="ic"><use data-typeic href="#i-candles"/></svg></button>
+      <button class="hb" type="button" id="toolsBtn" aria-label="Chizish asboblari" aria-expanded="false"><svg class="ic"><use href="#i-pen"/></svg></button>
+    </div>
+    <div id="cbox">
+      <div id="chart"></div>
+      <div id="tv" hidden></div>
+      <div id="over"><div id="legend" class="legend"></div><div id="schips" class="schips"></div></div>
+      <div id="otb" hidden>
+        <button class="ob sell" type="button" data-ob="-1"><span>SELL</span><b id="obBid" class="num">—</b></button>
+        <div class="obv"><button type="button" data-obv="-" aria-label="Lotni kamaytirish"><svg class="ic sm"><use href="#i-minus"/></svg></button><input id="obVol" class="num" inputmode="decimal" value="0.10" aria-label="Lot hajmi"><button type="button" data-obv="+" aria-label="Lotni oshirish"><svg class="ic sm"><use href="#i-plus"/></svg></button></div>
+        <button class="ob buy" type="button" data-ob="1"><span>BUY</span><b id="obAsk" class="num">—</b></button>
+      </div>
+      <div id="dwbar" hidden>
+        <span id="dwName">Chizma</span>
+        <span class="sw" id="dwColors"></span>
+        <button type="button" id="dwDel"><svg class="ic sm"><use href="#i-trash"/></svg>Oʻchirish</button>
+      </div>
+      <div id="loading"><div class="spin" aria-hidden="true"></div><p id="loadTxt">Bozor maʼlumoti yuklanmoqda…</p><button class="btn ghost" type="button" id="retry" hidden>Qayta urinish</button></div>
+    </div>
+  </main>
+
+  <aside id="side">
+    <div class="tabs" role="tablist" data-group="side" aria-label="Yon panel">
+      <button role="tab" type="button" data-tab="watch" aria-selected="true">Kuzatuv</button>
+      <button role="tab" type="button" data-tab="st" aria-selected="false">Strategiya</button>
+      <button role="tab" type="button" data-tab="ai" aria-selected="false">Agentlar</button>
+      <button role="tab" type="button" data-tab="rob" aria-selected="false">Robotlar</button>
+      <button role="tab" type="button" data-tab="ana" aria-selected="false">Tahlil</button>
+    </div>
+    <section class="panel" id="p-watch">
+      <div class="wsearch"><svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg><input id="wq" type="search" placeholder="Oltin, EURUSD, Apple, BTC…" autocomplete="off" aria-label="Bozorni qidirish"></div>
+      <div class="chips" id="wcats" role="group" aria-label="Turkumlar"></div>
+      <div class="mlist" id="wlist"></div>
+    </section>
+    <section class="panel" id="p-st" hidden></section>
+    <section class="panel" id="p-ai" hidden></section>
+    <section class="panel" id="p-rob" hidden></section>
+    <section class="panel" id="p-ana" hidden></section>
+  </aside>
+
+  <section id="bottom" aria-label="Savdo paneli">
+    <div class="btop">
+      <div class="tabs" role="tablist" data-group="bot" aria-label="Pastki panel">
+        <button role="tab" type="button" data-tab="trade" aria-selected="true">Savdo <span class="cnt" id="posCnt"></span></button>
+        <button role="tab" type="button" data-tab="hist" aria-selected="false">Tarix</button>
+        <button role="tab" type="button" data-tab="rank" aria-selected="false">Reyting</button>
+        <button role="tab" type="button" data-tab="test" aria-selected="false">Strategiya testi</button>
+        <button role="tab" type="button" data-tab="log" aria-selected="false">Jurnal</button>
+      </div>
+      <div class="asum num" id="asum"></div>
+      <button class="hb dk" type="button" id="botToggle" aria-label="Panelni yigʻish" aria-expanded="true"><svg class="ic sm"><use href="#i-chev"/></svg></button>
+    </div>
+    <section class="panel" id="p-trade"></section>
+    <section class="panel" id="p-hist" hidden></section>
+    <section class="panel" id="p-rank" hidden></section>
+    <section class="panel" id="p-test" hidden></section>
+    <section class="panel" id="p-log" hidden></section>
+  </section>
+
+  <nav id="tabbar" aria-label="Boʻlimlar">
+    <button type="button" data-view="quotes"><svg class="ic"><use href="#i-list"/></svg><span>Kotirovka</span></button>
+    <button type="button" data-view="chart"><svg class="ic"><use href="#i-chart"/></svg><span>Grafik</span></button>
+    <button type="button" data-view="trade"><svg class="ic"><use href="#i-trade"/></svg><span>Savdo</span><i class="badge" id="tabPos" hidden></i></button>
+    <button type="button" data-view="hist"><svg class="ic"><use href="#i-clock"/></svg><span>Tarix</span></button>
+    <button type="button" data-view="ai"><svg class="ic"><use href="#i-robot"/></svg><span>AI robot</span></button>
+  </nav>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<dialog id="stDlg" class="dlg lib" aria-labelledby="stT">
+  <div class="dh"><h2 id="stT">Strategiyalar</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="wsearch big"><svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg><input id="stq" type="search" placeholder="Supertrend, ICT, Fibonachchi…" autocomplete="off" aria-label="Strategiyani qidirish"></div>
+  <div class="libw"><div class="chips" id="stCats" role="group" aria-label="Turkumlar"></div><div id="stList"></div></div>
+  <a class="lguide" href="../strategiyalar/"><svg class="ic sm" aria-hidden="true"><use href="#i-book"/></svg>Barcha strategiyalar qoʻllanmasi</a>
+</dialog>
+
+<dialog id="symDlg" class="dlg wide" aria-labelledby="symT">
+  <div class="dh"><h2 id="symT">Bozorni tanlash</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="wsearch big"><svg class="ic sm" aria-hidden="true"><use href="#i-search"/></svg><input id="sq" type="search" placeholder="XAUUSD, oltin, Apple, BTC…" autocomplete="off" aria-label="Qidirish"></div>
+  <div class="chips" id="scats" role="group" aria-label="Turkumlar"></div>
+  <div class="mlist" id="slist"></div>
+</dialog>
+
+<dialog id="indDlg" class="dlg" aria-labelledby="indT">
+  <div class="dh"><h2 id="indT">Indikatorlar</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="indBody"></div>
+</dialog>
+
+<dialog id="typeDlg" class="dlg narrow" aria-labelledby="typeT">
+  <div class="dh"><h2 id="typeT">Grafik turi</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db menu" id="typeBody"></div>
+</dialog>
+<dialog id="ordDlg" class="dlg" aria-labelledby="ordT">
+  <div class="dh"><h2 id="ordT">Yangi buyurtma</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="ordBody"></div>
+</dialog>
+
+<dialog id="editDlg" class="dlg narrow" aria-labelledby="editT">
+  <div class="dh"><h2 id="editT">Pozitsiyani oʻzgartirish</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="editBody"></div>
+</dialog>
+
+<dialog id="accDlg" class="dlg" aria-labelledby="accT">
+  <div class="dh"><h2 id="accT">Hisob</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="accBody"></div>
+</dialog>
+
+<dialog id="robDlg" class="dlg" aria-labelledby="robT">
+  <div class="dh"><h2 id="robT">Yangi robot</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db" id="robBody"></div>
+</dialog>
+
+<dialog id="instDlg" class="dlg narrow" aria-labelledby="instT">
+  <div class="dh"><h2 id="instT">Ilovani oʻrnatish</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <p class="lead">Magnate Trader telefoningiz ekranida oddiy ilova kabi, toʻliq ekranda ochiladi.</p>
+    <ol class="steps">
+      <li><span class="sn">1</span>Safari pastidagi <b>Ulashish</b> tugmasini bosing <svg class="ic sm inl" aria-hidden="true"><use href="#i-share"/></svg></li>
+      <li><span class="sn">2</span><b>«Ekranga qoʻshish»</b> (Add to Home Screen) ni tanlang</li>
+      <li><span class="sn">3</span>Yuqoridagi <b>Qoʻshish</b> (Add) ni bosing</li>
+    </ol>
+  </div>
+</dialog>
+<dialog id="cfDlg" class="dlg narrow" aria-labelledby="cfT">
+  <div class="dh"><h2 id="cfT">Tasdiqlash</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
+  <div class="db"><p id="cfMsg" class="lead"></p><div class="dbtns"><button class="btn ghost" type="button" data-close>Bekor qilish</button><button class="btn red" type="button" id="cfOk">Ha</button></div></div>
+</dialog>
+<script defer src="../vendor/lightweight-charts-5.3.0.js?v=5"></script>
+<script defer src="../js/core.js?v=5"></script>
+<script defer src="../js/strategies.js?v=5"></script>
+<script defer src="../js/strategy-info.js?v=5"></script>
+<script defer src="../js/chart.js?v=5"></script>
+<script defer src="../js/strat-ui.js?v=5"></script>
+<script defer src="../js/trade.js?v=5"></script>
+<script defer src="../js/robots.js?v=5"></script>
+<script defer src="../js/agents.js?v=5"></script>
+<script defer src="../js/ui.js?v=5"></script>
+<script defer src="../js/app.js?v=5"></script>
+</body>
+</html>

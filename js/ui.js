@@ -20,10 +20,13 @@ function toast(msg,kind){
 }
 function openDlg(id){
   if(id==='accDlg')openAccount();
+  else if(id==='robDlg')openRobot();
   else if(id==='indDlg')renderIndDlg();
+  else if(id==='stDlg')renderLib();
   else if(id==='typeDlg')renderTypeDlg();
   const d=$(id);if(!d.open){try{d.showModal()}catch(e){d.setAttribute('open','')}}
-  if(id==='symDlg'){LS.sym.q=$('sq').value;renderList('sym');setTimeout(()=>{try{$('sq').focus()}catch(e){}},30)}
+  if(id==='symDlg'){LS.sym.q=$('sq').value;renderList('sym')}
+  if((id==='symDlg'||id==='stDlg')&&!isPhone())$(id==='symDlg'?'sq':'stq').focus();
 }
 function closeDlg(id){const d=$(id);if(d&&d.open)d.close()}
 function confirmBox(msg,ok,fn){
@@ -53,6 +56,8 @@ function listFor(cat,q){
   return cur.concat(dyn).slice(0,300);
 }
 function chg(m){const f=Feed.of(m);return f&&f.prev?(f.mark-f.prev)/f.prev*100:null}
+const bigPx=(v,d)=>{const t=fmt(v,d),k=d>0?2:t.length>3?2:0;return k?t.slice(0,-k)+'<i>'+t.slice(-k)+'</i>':t};
+function q2HTML(m,px){const q=quoteOf(m,px),ch=chg(m);return '<span class="qb">'+bigPx(q.bid,m.dec)+'</span><span class="qa">'+bigPx(q.ask,m.dec)+'</span><small class="'+(ch==null?'mute':ch>=0?'up':'dn')+'">'+(ch!=null?pct(ch):'')+'</small><small class="mute">spred '+fmt(q.ask-q.bid,m.dec)+'</small>'}
 function rowHTML(m){
   const f=Feed.of(m),px=f?f.mark:null,ch=chg(m),fav=favs().includes(m.id);
   if(px)prep(m,px);
@@ -60,13 +65,13 @@ function rowHTML(m){
     '<button class="star'+(fav?' on':'')+'" type="button" data-fav="'+esc(m.id)+'" aria-pressed="'+fav+'" aria-label="'+(fav?'Sevimlilardan olib tashlash':'Sevimlilarga qoʻshish')+'"><svg class="ic sm"><use href="#i-star"/></svg></button>'+
     '<button class="mmain" type="button" data-go="'+esc(m.id)+'">'+
       '<span class="mn"><b>'+esc(m.sym)+(m.tv?'<span class="tvb">TV</span>':'')+'</b><small>'+esc(m.name)+' · '+CAT_NAME[m.cat]+'</small></span>'+
-      '<span class="mp num"><b data-px>'+(px!=null?fmt(px,m.dec):m.tv?'':'—')+'</b><small data-ch class="chgpill '+(ch==null?'mute':ch>=0?'up':'dn')+'">'+(ch!=null?pct(ch):m.tv?'TradingView':'')+'</small></span>'+
+      (TRADER&&px?'<span class="q2 num" data-q2>'+q2HTML(m,px)+'</span>':'<span class="mp num"><b data-px>'+(px!=null?fmt(px,m.dec):m.tv?'':'—')+'</b><small data-ch class="chgpill '+(ch==null?'mute':ch>=0?'up':'dn')+'">'+(ch!=null?pct(ch):m.tv?'TradingView':'')+'</small></span>')+
     '</button></div>';
 }
 function renderList(which){
   const st=LS[which],el=$(st.el),arr=listFor(st.cat,st.q);st.kb=-1;
   if(!arr.length){
-    el.innerHTML=st.cat==='fav'&&!st.q?'<p class="empty">Sevimlilar roʻyxati boʻsh. Bozorlar yonidagi ★ belgisini bosing.</p>'
+    el.innerHTML=st.cat==='fav'&&!st.q?'<p class="empty">Sevimlilar roʻyxati boʻsh. Bozor yonidagi yulduzchani bosib qoʻshing.</p>'
       :'<p class="empty">«'+esc(st.q)+'» boʻyicha hech narsa topilmadi.</p>';return;
   }
   el.innerHTML=arr.map(rowHTML).join('');
@@ -79,6 +84,7 @@ function updateLists(){
       if(!r.dataset.id)continue;
       const m=mkById(r.dataset.id),f=Feed.of(m);if(!m||!f)continue;
       prep(m,f.mark);
+      const qq=r.querySelector('[data-q2]');if(qq)qq.innerHTML=q2HTML(m,f.mark);else if(TRADER){r.outerHTML=rowHTML(m);continue}
       const pb=r.querySelector('[data-px]'),cb=r.querySelector('[data-ch]'),ch=chg(m),old=parseFloat(r.dataset.p);
       if(pb)pb.textContent=fmt(f.mark,m.dec);
       if(cb){cb.textContent=ch!=null?pct(ch):'';cb.className='chgpill '+(ch==null?'mute':ch>=0?'up':'dn')}
@@ -90,7 +96,7 @@ function updateLists(){
 function markLists(){for(const which of['watch','sym'])for(const r of $(LS[which].el).children)if(r.dataset.id)r.setAttribute('aria-current',String(!!S.m&&r.dataset.id===S.m.id))}
 function buildChips(which){
   const st=LS[which];
-  $(st.chips).innerHTML=CATS.map(([k,l])=>'<button class="chip" type="button" data-cat="'+k+'" aria-pressed="'+(st.cat===k&&!st.q)+'">'+(k==='fav'?'★ ':'')+l+'</button>').join('');
+  $(st.chips).innerHTML=CATS.map(([k,l])=>'<button class="chip" type="button" data-cat="'+k+'" aria-pressed="'+(st.cat===k&&!st.q)+'">'+l+'</button>').join('');
 }
 async function setCat(which,cat){
   const st=LS[which];st.cat=cat;st.q='';$(st.input).value='';
@@ -131,20 +137,27 @@ function initLists(){
 }
 
 /* ---------- tabs + phone views ---------- */
-const PANELS={side:['watch','ai','ana'],bot:['trade','hist','bt','log']};
+const PANELS=TRADER?{side:['watch','st','ai','rob','ana'],bot:['trade','hist','rank','test','log']}:{side:['watch','st','ai','ana'],bot:['rank','test']};
+/* on a phone every bottom tab opens one group of panels */
+const VIEWS=TRADER?{quotes:['side','watch'],chart:null,trade:['bot','trade','rank','test','log'],hist:['bot','hist'],ai:['side','rob','ai','st','ana']}
+  :{quotes:['side','watch'],chart:null,strat:['side','st'],rank:['bot','rank','test'],ai:['side','ai','ana']};
+const RENDER={st:()=>renderStratPanel(),ai:()=>renderAI(),ana:()=>renderAnalysis(),rank:()=>renderRank(),test:()=>renderTest(),rob:()=>renderRobots()};
 function selTab(group,tab){
+  if(!PANELS[group].includes(tab))tab=PANELS[group][0];
   for(const b of document.querySelectorAll('[data-group="'+group+'"] [role=tab]'))b.setAttribute('aria-selected',String(b.dataset.tab===tab));
   for(const id of PANELS[group])$('p-'+id).hidden=id!==tab;
-  store.set('tab.'+group,tab);
+  store.set('tab.'+group,tab);if(RENDER[tab])RENDER[tab]();
 }
-const isPhone=()=>matchMedia('(max-width:1023px)').matches;
+const PHONE=matchMedia('(max-width:1023px)'),isPhone=()=>PHONE.matches;
 function setView(v){
+  if(!(v in VIEWS))v='chart';
   document.body.dataset.view=v;document.body.classList.remove('tools-open');$('toolsBtn').setAttribute('aria-expanded','false');
   for(const b of document.querySelectorAll('#tabbar [data-view]'))b.setAttribute('aria-current',String(b.dataset.view===v));
-  if(v==='quotes')selTab('side','watch');
-  else if(v==='ai')selTab('side',store.get('tab.side')==='ana'?'ana':'ai');
-  else if(v==='trade')selTab('bot',['trade','bt','log'].includes(store.get('tab.bot'))?store.get('tab.bot'):'trade');
-  else if(v==='hist')selTab('bot','hist');
+  const g=VIEWS[v];
+  if(g){const [grp,...tabs]=g,cur=store.get('v.'+v,tabs[0]);
+    for(const b of document.querySelectorAll('[data-group="'+grp+'"] [role=tab]'))b.classList.toggle('vh',!tabs.includes(b.dataset.tab));
+    $(grp==='side'?'side':'bottom').classList.toggle('solo',tabs.length<2);
+    selTab(grp,tabs.includes(cur)?cur:tabs[0])}
   store.set('view',v);
 }
 
@@ -155,13 +168,13 @@ function renderQuoteHead(){
   const m=S.m;if(!m)return;
   $('hSym').textContent=m.sym;$('hName').textContent=m.name;
   const c=$('hChg');
-  if(m.tv){$('hPx').textContent='TradingView';c.textContent=CAT_NAME[m.cat];c.className='num mute';document.title=m.sym+' — Magnate FX';return}
+  if(m.tv){$('hPx').textContent='TradingView';c.textContent=CAT_NAME[m.cat];c.className='num mute';document.title=APP_NAME+' · '+m.sym;return}
   const f=Feed.of(m),last=S.data.length?S.data[S.data.length-1].c:(f?f.mark:null);
   if(last==null){$('hPx').textContent='—';c.textContent='';return}
   const base=f&&f.prev?f.prev:null,ch=base?last-base:null;
   $('hPx').textContent=fmt(last);
   c.textContent=ch!=null?sfmt(ch)+' ('+pct(ch/base*100)+')':'';c.className='num '+(ch==null?'mute':ch>=0?'up':'dn');
-  document.title=fmt(last)+' '+m.sym+' — Magnate FX';
+  document.title=APP_NAME+' · '+m.sym+' '+fmt(last);
 }
 function buildTFs(){
   for(const box of document.querySelectorAll('[data-tfs]'))box.innerHTML=TFS.map(t=>'<button class="tf" type="button" data-tf="'+t.id+'" aria-pressed="false">'+t.label+'</button>').join('');
@@ -220,11 +233,10 @@ const IND_UI=[
     ['ob','Order block','Faol talab va taklif bloklari',null],
     ['fvg','FVG','Adolatli qiymat boʻshliqlari',null],
     ['lvl','Darajalar','Qarshilik va qoʻllab-quvvatlash',null],
-    ['liq','Likvidlik','Teng choʻqqilar va tublar (EQH / EQL)',null]]],
-  ['Savdo',[
-    ['sig','Signal chiziqlari','Kirish, SL, TP1–TP3',null],
-    ['pos','Demo pozitsiyalar','Ochiq savdolar va buyurtmalar grafikda',null],
-    ['bt','Backtest belgilari','Strategiya testi savdolari',null]]]
+    ['liq','Likvidlik','Teng choʻqqilar va tublar (EQH / EQL)',null],
+    ['kz','Sessiyalar (Kill Zones)','Osiyo, London va Nyu-York soatlari, 1H gacha',null]]],
+  [TRADER?'Savdo va AI':'AI',[
+    ['sig','Bosh agent rejasi','Kirish, stop va TP1–TP3 chiziqlari',null]].concat(TRADER?[['pos','Ochiq savdolar','Pozitsiya va buyurtmalar grafikda',null]]:[])]
 ];
 const OVERLAY_KEYS=['ema','sma','bb','vwap','st','psar','vol','rsi','macd','stoch','atr','adx'];
 function renderIndDlg(){
@@ -232,14 +244,13 @@ function renderIndDlg(){
     '<div class="irow"><div class="in"><b>'+name+'</b>'+(desc?'<small>'+desc+'</small>':'')+'</div>'+
     (params?'<div class="pp">'+params.map(([p,a,b])=>'<input type="number" inputmode="decimal" data-ik="'+k+'" data-ip="'+p+'" min="'+a+'" max="'+b+'" step="'+(b<=10?'0.1':'1')+'" value="'+IND[k][p]+'" aria-label="'+name+' parametri">').join('')+'</div>':'')+
     '<label class="sw2"><input type="checkbox" data-ion="'+k+'" '+(IND[k].on?'checked':'')+' aria-label="'+name+'"><i></i></label></div>').join('')+'</div>').join('')+
-    '<p class="fine">Sozlamalar shu qurilmada saqlanadi. Agentlar tahlili oʻz standart sozlamalari bilan hisoblanadi.</p>';
+    '<p class="fine">Sozlamalar shu qurilmada saqlanadi.</p>';
 }
 function indApply(k){
   saveInd();
   if(OVERLAY_KEYS.includes(k)){rebuildInd()}
   else if(k==='sig')renderSigLines();
   else if(k==='pos')renderPosLines();
-  else if(k==='bt')renderMarkers();
   else renderOverlay();
   legend(null);
 }
@@ -262,9 +273,10 @@ let installEvt=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function showInstall(){$('instBtn').hidden=isStandalone()||!(installEvt||isIOS())}
+/* the app is the installable part; the site links to it */
 function initInstall(){
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;showInstall()});
-  addEventListener('appinstalled',()=>{installEvt=null;showInstall();toast('Magnate FX ilova sifatida oʻrnatildi')});
+  addEventListener('appinstalled',()=>{installEvt=null;showInstall();toast('Magnate Trader oʻrnatildi')});
   $('instBtn').addEventListener('click',async()=>{
     if(installEvt){installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;showInstall()}
     else openDlg('instDlg');
@@ -274,7 +286,7 @@ function initInstall(){
 
 /* ---------- global wiring ---------- */
 function initUI(){
-  buildTFs();initTools();initLists();initIndDlg();initInstall();
+  buildTFs();initTools();initLists();initIndDlg();initStrat();if(TRADER)initInstall();
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-open]');if(o){e.preventDefault();openDlg(o.dataset.open);return}
     const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');if(d)d.close();return}
@@ -285,26 +297,15 @@ function initUI(){
   for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.close()});
   for(const g of['side','bot'])document.querySelector('[data-group="'+g+'"]').addEventListener('click',e=>{
     const b=e.target.closest('[role=tab]');if(!b)return;selTab(g,b.dataset.tab);
-    if(g==='side'&&b.dataset.tab==='ai')renderAI();
-    if(g==='side'&&b.dataset.tab==='ana')renderAnalysis();
+    if(isPhone())store.set('v.'+document.body.dataset.view,b.dataset.tab);
   });
-  selTab('side',store.get('tab.side','watch'));selTab('bot',store.get('tab.bot','trade'));
+  selTab('side',store.get('tab.side','st'));selTab('bot',store.get('tab.bot',PANELS.bot[0]));
+  PHONE.addEventListener('change',()=>{for(const b of document.querySelectorAll('.vh'))b.classList.remove('vh');if(isPhone())setView('chart')});
   $('symBtn').addEventListener('click',()=>openDlg('symDlg'));
   $('home').addEventListener('click',e=>{e.preventDefault();go('XAUUSD',S.tf?S.tf.id:'1h');if(isPhone())setView('chart')});
   $('botToggle').addEventListener('click',()=>{const on=!document.body.classList.contains('botmin');document.body.classList.toggle('botmin',on);store.set('botmin',on);$('botToggle').setAttribute('aria-expanded',String(!on))});
   if(store.get('botmin',false))document.body.classList.add('botmin');
-  $('p-trade').addEventListener('click',e=>{
-    if(e.target.closest('#newOrd')){openTicket();return}
-    if(e.target.closest('#closeAll')){confirmBox('Barcha ochiq pozitsiyalar ('+ACC.pos.length+' ta) bozor narxida yopilsinmi?','Hammasini yopish',()=>{for(const p of ACC.pos.slice())closePos(p.id)});return}
-    const a=e.target.closest('[data-act]'),row=e.target.closest('.prow');if(!row)return;
-    const id=+row.dataset.id;
-    if(a){if(a.dataset.act==='edit')openEdit(id);else if(a.dataset.act==='close')closePos(id);else if(a.dataset.act==='cancel')cancelOrd(id);return}
-    const p=ACC.pos.find(x=>x.id===id)||ACC.ord.find(x=>x.id===id);if(p&&(!S.m||p.sym!==S.m.id)){go(p.sym,S.tf.id);if(isPhone())setView('chart')}
-  });
-  $('p-hist').addEventListener('click',e=>{
-    const r=e.target.closest('.hrow');if(!r)return;const x=ACC.hist.find(h=>String(h.id)===r.querySelector('.sub').textContent.split('#').pop());
-    if(x){go(x.sym,S.tf.id);if(isPhone())setView('chart')}
-  });
+  if(TRADER)initTradePanels();
   document.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||e.key.length!==1||!/[a-z0-9]/i.test(e.key))return;
     if(document.querySelector('dialog[open]')||(e.target.closest&&e.target.closest('input,textarea,select')))return;

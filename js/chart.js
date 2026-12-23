@@ -1,19 +1,20 @@
 'use strict';
 /* Magnate FX · chart
-   main series (6 chart types), indicator series and panes, Smart Money overlay,
-   drawing tools (trend line, ray, horizontal line, rectangle, Fibonacci, long/short position, measure),
-   signal and trade lines, backtest markers, TradingView widget for markets without our own data. */
+   main series (6 chart types), indicator series and panes, Smart Money overlay, drawing tools,
+   plan lines, TradingView widget for markets without our own data. */
 
+const DOC=document.documentElement,TRADER=DOC.dataset.app==='trader',BASE=DOC.dataset.base||'',VER='?v='+(DOC.dataset.v||'0');
+const APP_NAME=TRADER?'Magnate Trader':'Magnate FX';
 const IND_DEF={
-  ema:{on:true,a:20,b:50,c:200},sma:{on:false,n:50},bb:{on:false,n:20,k:2},vwap:{on:false},st:{on:false,n:10,k:3},psar:{on:false},vol:{on:true},
-  rsi:{on:true,n:14},macd:{on:false},stoch:{on:false},atr:{on:false},adx:{on:false},
-  str:{on:true},ob:{on:true},fvg:{on:true},lvl:{on:true},liq:{on:false},sig:{on:true},bt:{on:false},pos:{on:true}
+  ema:{on:false,a:20,b:50,c:200},sma:{on:false,n:50},bb:{on:false,n:20,k:2},vwap:{on:false},st:{on:false,n:10,k:3},psar:{on:false},vol:{on:true},
+  rsi:{on:false,n:14},macd:{on:false},stoch:{on:false},atr:{on:false},adx:{on:false},
+  str:{on:false},ob:{on:false},fvg:{on:false},lvl:{on:false},liq:{on:false},kz:{on:false},sig:{on:false},pos:{on:true}
 };
-const IND=(()=>{const s=store.get('ind',{}),o={};for(const k in IND_DEF)o[k]=Object.assign({},IND_DEF[k],s[k]||{});return o})();
-const saveInd=()=>store.set('ind',IND);
+const IND=(()=>{const s=store.get('ind5',{}),o={};for(const k in IND_DEF)o[k]=Object.assign({},IND_DEF[k],s[k]||{});return o})();
+const saveInd=()=>store.set('ind5',IND);
 const CTYPES=[['candles','Shamlar','i-candles'],['hollow','Ichi boʻsh shamlar','i-hollow'],['ha','Heikin Ashi','i-ha'],['bars','Barlar (OHLC)','i-bars'],['line','Chiziq','i-line'],['area','Maydon','i-area']];
 let ctype=CTYPES.some(t=>t[0]===store.get('ctype'))?store.get('ctype'):'candles';
-let chart=null,main=null,volS=null,ov=null,dw=null,mkr=null,sigLines=[],posLines=[],posKey='',IND_S=[],IC={};
+let chart=null,main=null,volS=null,ov=null,sl=null,dw=null,sigLines=[],posLines=[],posKey='',IND_S=[],IC={};
 const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')'};
 
 /* ---------- Smart Money overlay (zones + structure segments) ---------- */
@@ -87,14 +88,14 @@ function initChart(){
   });
   volS=chart.addSeries(LC.HistogramSeries,{priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   chart.priceScale('vol').applyOptions({scaleMargins:{top:.86,bottom:0}});
-  ov=new Overlay();dw=new Drawings();
+  ov=new Overlay();sl=new StratLayer();dw=new Drawings();
   makeMain();rebuildInd();
   chart.subscribeCrosshairMove(p=>legend(p&&p.time!=null?p:null));
   dwInit();
 }
 function makeMain(){
   const LC=LightweightCharts;
-  if(main){try{main.detachPrimitive(ov)}catch(e){}try{main.detachPrimitive(dw)}catch(e){}chart.removeSeries(main);main=null}
+  if(main){for(const x of[ov,sl,dw])try{main.detachPrimitive(x)}catch(e){}chart.removeSeries(main);main=null}
   const base={priceLineColor:'#8b93a5',priceLineStyle:LC.LineStyle.Dashed};
   if(ctype==='line')main=chart.addSeries(LC.LineSeries,Object.assign({color:'#e9ebf0',lineWidth:2},base));
   else if(ctype==='area')main=chart.addSeries(LC.AreaSeries,Object.assign({lineColor:GOLD,topColor:'rgba(226,181,92,.26)',bottomColor:'rgba(226,181,92,0)',lineWidth:2},base));
@@ -103,8 +104,7 @@ function makeMain(){
     const hollow=ctype==='hollow';
     main=chart.addSeries(LC.CandlestickSeries,Object.assign({upColor:hollow?'rgba(0,0,0,0)':UP,downColor:DN,borderUpColor:UP,borderDownColor:DN,wickUpColor:UP,wickDownColor:DN},base));
   }
-  main.attachPrimitive(ov);main.attachPrimitive(dw);
-  mkr=LC.createSeriesMarkers(main,[]);
+  for(const x of[ov,sl,dw])main.attachPrimitive(x);
   sigLines=[];posLines=[];posKey='';S.sigKey='';
   if(S.m)priceFormat();
 }
@@ -112,7 +112,7 @@ function setChartType(t){
   ctype=t;store.set('ctype',t);
   for(const u of document.querySelectorAll('[data-typeic]'))u.setAttribute('href','#'+CTYPES.find(x=>x[0]===t)[2]);
   makeMain();rebuildInd();
-  if(S.data.length&&S.A){renderAll();renderSigLines();renderPosLines();renderMarkers()}
+  if(S.data.length&&S.A){renderAll();renderSigLines();if(TRADER)renderPosLines()}
 }
 function pfOf(m){const d=m&&m.dec!=null?m.dec:2;return{type:'price',precision:d,minMove:1/10**d}}
 function priceFormat(){
@@ -190,7 +190,7 @@ const volRow=x=>({time:x.t+TZ,value:x.v,color:x.c>=x.o?'rgba(31,194,139,.26)':'r
 function renderAll(){
   main.setData(mainRows());
   volS.setData(S.data.map(volRow));
-  renderInd(true);renderOverlay();dw.update();
+  renderInd(true);renderOverlay();sl.update();dw.update();
 }
 function renderTail(from){
   const rows=mainRows(),f=Math.max(0,from);
@@ -222,8 +222,13 @@ function renderOverlay(){
     if(q.above)segs.push({full:true,p:q.above.p,color:'rgba(226,181,92,.6)',text:'#f0cf80',dash:[7,4],label:'Likvidlik EQH  '+fmt(q.above.p)});
     if(q.below)segs.push({full:true,p:q.below.p,color:'rgba(226,181,92,.6)',text:'#f0cf80',dash:[7,4],label:'Likvidlik EQL  '+fmt(q.below.p)});
   }
+  if(IND.kz.on&&S.tf.sec<=3600&&ST.C){
+    const last=S.data.length-1,from=S.data[last].t-12*86400;
+    for(const [a,b,nm,c] of KZ)for(const s of sess(ST.C,'ny',a,b))if(S.data[s.i1].t>from&&(S.m.cat==='crypto'||(s.wd>0&&s.wd<6)))zones.push({t1:T(s.i1),t2:T(s.i2),top:s.hi,bot:s.lo,fill:rgba(c,.1),stroke:rgba(c,.35),label:nm,text:c});
+  }
   ov.set(zones,segs);
 }
+const KZ=[[1200,1440,'Osiyo','#8b93a5'],[120,300,'London','#4d8dff'],[510,660,'Nyu-York','#e2b55c'],[600,720,'London yopilishi','#b18cff']];
 function renderSigLines(){
   const g=S.sig,on=IND.sig.on&&S.mode==='chart';
   const key=g&&g.dir?[g.dir,g.entry,g.sl].map(v=>Number(v).toFixed(S.m.dec)).join('|')+on:'0'+on;
@@ -235,36 +240,6 @@ function renderSigLines(){
   add(g.sl,DN,'SL',LS.Solid);
   g.tp.forEach((p,k)=>add(p,UP,'TP'+(k+1),LS.Dashed));
   add(g.entry,'#e9ebf0','Signal',LS.Dotted);
-}
-function posTitle(p){
-  if(p.type)return (p.dir>0?'BUY ':'SELL ')+ORD_NAME[p.type].split(' ')[1].toUpperCase()+' '+p.vol.toFixed(2);
-  return (p.dir>0?'BUY ':'SELL ')+p.vol.toFixed(2)+(p.pl!=null?'  '+usd(p.pl,true):'');
-}
-function renderPosLines(){
-  if(!main)return;
-  const LS=LightweightCharts.LineStyle,on=IND.pos.on&&S.m&&S.mode==='chart';
-  const mine=on?ACC.pos.filter(p=>p.sym===S.m.id).concat(ACC.ord.filter(o=>o.sym===S.m.id)):[];
-  const key=mine.map(p=>[p.id,p.type||'',p.op!=null?p.op:p.price,p.sl,p.tp].join(':')).join('|');
-  if(key!==posKey){
-    for(const l of posLines)main.removePriceLine(l.line);posLines=[];posKey=key;
-    for(const p of mine){
-      const pr=p.type?p.price:p.op,col=p.dir>0?'#3fd6a0':'#ff7b84';
-      posLines.push({p,kind:'e',line:main.createPriceLine({price:pr,color:col,lineWidth:p.type?1:2,lineStyle:p.type?LS.Dashed:LS.Solid,axisLabelVisible:true,title:posTitle(p)})});
-      if(p.sl)posLines.push({p,kind:'x',line:main.createPriceLine({price:p.sl,color:'rgba(239,79,89,.8)',lineWidth:1,lineStyle:LS.SparseDotted,axisLabelVisible:true,title:'SL #'+p.id})});
-      if(p.tp)posLines.push({p,kind:'x',line:main.createPriceLine({price:p.tp,color:'rgba(31,194,139,.8)',lineWidth:1,lineStyle:LS.SparseDotted,axisLabelVisible:true,title:'TP #'+p.id})});
-    }
-  }
-  for(const x of posLines)if(x.kind==='e'&&!x.p.type)x.line.applyOptions({title:posTitle(x.p)});
-}
-function renderMarkers(){
-  if(!mkr)return;
-  if(!IND.bt.on||!S.bt||!S.bt.trades||S.mode!=='chart'){mkr.setMarkers([]);return}
-  const T=i=>S.data[i].t+TZ,m=[];
-  for(const t of S.bt.trades.slice(-60)){
-    m.push({time:T(t.ei),position:t.dir>0?'belowBar':'aboveBar',shape:t.dir>0?'arrowUp':'arrowDown',color:t.dir>0?UP:DN,text:t.dir>0?'B':'S'});
-    if(t.xi!=null)m.push({time:T(t.xi),position:'inBar',shape:'circle',color:t.r>0?UP:DN,size:.6});
-  }
-  m.sort((a,b)=>a.time-b.time);mkr.setMarkers(m);
 }
 function legend(p){
   const el=$('legend');if(!S.data.length||!S.A||S.mode!=='chart'){el.innerHTML='';return}
@@ -385,7 +360,7 @@ function drawShape(ctx,d,W,sel){
       ctx.fillStyle='rgba(31,194,139,.16)';ctx.fillRect(g.x1,Math.min(g.ye,g.yt),w,Math.abs(g.yt-g.ye));
       ctx.strokeStyle='#e9ebf0';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(g.x1,g.ye);ctx.lineTo(g.x2,g.ye);ctx.stroke();
       const pc=v=>(v/d.a.p*100).toFixed(2)+'%';
-      const st=accStats(),qm=g.m,perLot=g.risk*qm.cs*conv(qm,d.a.p),lot=perLot>0?Math.floor(st.eq*.01/perLot*100)/100:0;
+      const qm=g.m,perLot=TRADER?g.risk*qm.cs*conv(qm,d.a.p):0,lot=perLot>0?Math.floor(accStats().eq*.01/perLot*100)/100:0;
       label(ctx,'TP '+fmt(g.tp,dec)+'  +'+pc(g.rr*g.risk)+'  ·  '+g.rr+'R',(g.x1+g.x2)/2,g.yt+(g.dir>0?-11:11),'rgba(31,194,139,.92)','#04231a','center');
       label(ctx,'SL '+fmt(g.sl,dec)+'  −'+pc(g.risk)+(lot>0?'  ·  1% risk: '+lot.toFixed(2)+' lot':''),(g.x1+g.x2)/2,g.ys+(g.dir>0?11:-11),'rgba(239,79,89,.92)','#2a0507','center');
       label(ctx,(g.dir>0?'LONG ':'SHORT ')+fmt(d.a.p,dec),g.x1+4,g.ye,'#e9ebf0','#0f1217','left');

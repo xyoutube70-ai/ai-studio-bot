@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://xyoutube70-ai.github.io/ai-studio-bot/sitemap.xml
