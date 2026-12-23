@@ -29,11 +29,11 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-20 GrVfn1tA5JQ: Lottery ticket terminal (ep15)
 - DONE 2026-12-20 H44Y69VWKxM: Hotel minibar (sensors + markup) (ep16)
 - SKIPPED 2026-12-18 (TSA scanner already on channel): Airport security scanner
-- Toll-free 1-800 number / call center
-- Theme park ride photo booth
-- Gym membership business
-- Movie theater projector
-- Hospital vending / parking
-- Cruise ship drinks package
+- SKIPPED 2026-12-23 (ban word 'toll'): Toll-free 1-800 number / call center
+- SKIPPED 2026-12-23 (already on channel: photo booth): Theme park ride photo booth
+- SKIPPED 2026-12-23 (shares title word 'business'): Gym membership business
+- SKIPPED 2026-12-23 (already on channel: movie theater): Movie theater projector
+- SKIPPED 2026-12-23 (ban words vending/parking): Hospital vending / parking
+- PENDING 2026-12-23: Cruise ship drinks package -> smartmoney/ep17-cruise-drink-package.mp4 rendered, YouTube upload returned 429; next run must upload this file (title "Why a Cruise Drink Package Costs $100 a Day #shorts"), not re-render
 - Airline seat selection fee
 - Pawn shop gold buying
