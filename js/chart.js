@@ -289,6 +289,7 @@ function fitView(){
 /* ---------- TradingView widget (markets without our own data feed) ---------- */
 function showTV(m){
   $('chart').hidden=true;const box=$('tv');box.hidden=false;box.textContent='';
+  const ph=document.createElement('div');ph.className='tvload';ph.innerHTML='<div class="spin"></div><p>TradingView grafigi yuklanmoqda…</p>';box.appendChild(ph);
   const wrap=document.createElement('div');wrap.className='tradingview-widget-container';wrap.style.cssText='height:100%;width:100%';
   const inner=document.createElement('div');inner.className='tradingview-widget-container__widget';inner.style.cssText='height:100%;width:100%';
   wrap.appendChild(inner);

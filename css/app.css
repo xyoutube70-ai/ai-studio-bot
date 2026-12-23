@@ -84,6 +84,9 @@ body.botmin{--bot:42px}
 #cbox{position:relative;flex:1;min-height:0}
 #chart,#tv{position:absolute;inset:0}
 #tv{background:var(--p0)}
+.tvload{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--mute);font-size:13px}
+.tvload p{margin:0}
+#tv .tradingview-widget-container{position:relative;z-index:1}
 #chart.drawing{cursor:crosshair}
 .legend{position:absolute;left:10px;top:8px;z-index:5;pointer-events:none;font-size:12px;line-height:1.5;max-width:calc(100% - 90px)}
 .legend .lg1{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}

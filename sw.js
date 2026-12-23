@@ -1,8 +1,8 @@
 /* Magnate FX service worker: keeps the app shell available offline and updates it in the background.
    Market data (Hyperliquid, Binance, TradingView) always goes to the network and is never cached. */
-const VERSION='mfx-1';
-const SHELL=['./','./index.html','./css/app.css?v=1','./js/core.js?v=1','./js/chart.js?v=1','./js/trade.js?v=1','./js/agents.js?v=1','./js/ui.js?v=1','./js/app.js?v=1',
-  './vendor/lightweight-charts-5.3.0.js?v=1','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/favicon.svg','./icons/apple-touch-icon.png'];
+const VERSION='mfx-2';
+const SHELL=['./','./index.html','./css/app.css?v=2','./js/core.js?v=2','./js/chart.js?v=2','./js/trade.js?v=2','./js/agents.js?v=2','./js/ui.js?v=2','./js/app.js?v=2',
+  './vendor/lightweight-charts-5.3.0.js?v=2','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/favicon.svg','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
 });
