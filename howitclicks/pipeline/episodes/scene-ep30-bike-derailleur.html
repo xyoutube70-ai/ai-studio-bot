@@ -1,0 +1,283 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Rear bike derailleur, drive side. x = toward the back of the bike(+) / front(-), y = up, z = outward (toward the viewer).
+// Cassette cogs stack along z: smallest outermost (+z), biggest innermost (-z).
+// Shifter cable pulls the slanted parallelogram arm inward -> cage + jockey wheels move the chain onto a bigger cog. Cable slack -> spring pulls it back.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylZ=(r,h,seg,m,x,y,z,par,open=false)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg,1,open),m); o.rotation.x=Math.PI/2; o.position.set(x,y,z); if(par) par.add(o); return o;};
+const tube=(pts,r,m,par)=>{const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))); const o=new THREE.Mesh(new THREE.TubeGeometry(c,24,r,6),m); if(par) par.add(o); return o;};
+const gearGeo=(r,n,depth,hole)=>{const s=new THREE.Shape(); for(let k=0;k<n;k++){const a=k/n*Math.PI*2, da=Math.PI/n; const pts=[[r-0.07,a-da*0.5],[r,a-da*0.25],[r,a+da*0.25],[r-0.07,a+da*0.5]]; pts.forEach(([rr,aa],j)=>{const x=rr*Math.cos(aa),y=rr*Math.sin(aa); (k===0&&j===0)?s.moveTo(x,y):s.lineTo(x,y);});}
+  if(hole){const h=new THREE.Path(); for(let k=0;k<=12;k++){const a=k/12*Math.PI*2; k?h.lineTo(hole*Math.cos(a),hole*Math.sin(a)):h.moveTo(hole,0);} s.holes.push(h);} const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false}); g.translate(0,0,-depth/2); return g;};
+// orient a unit-x mesh between two points
+const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_X=new THREE.Vector3(1,0,0);
+function bar(o,a,b){_a.set(...a);_b.set(...b); const d=_b.clone().sub(_a); const L=d.length(); o.position.copy(_a).add(_b).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(_X,d.normalize()); o.scale.x=L;}
+M.scale.setScalar(1.0); M.position.set(0.15,-0.55,0);
+const CC=[0,1.2]; const NC=7; const COGR=i=>0.5+i*0.14, COGZ=i=>0.6-i*0.2;
+const BK=[0.8,0.3,0.95];   // B-knuckle (fixed, on the hanger)
+// derailleur geometry for a (fractional) gear position gd: where the jockey wheels / P-knuckle sit
+const rOf=g=>COGR(cl(g,0,NC-1)), zOf=g=>COGZ(cl(g,0,NC-1));
+function geo(gd){const r=rOf(gd), z=zOf(gd); const J1=[0.32,CC[1]-r-0.42,z]; const ang=0.32+(r-0.5)*0.55; const J2=[J1[0]-1.3*Math.sin(ang),J1[1]-1.3*Math.cos(ang),z]; const P=[J1[0]+0.32,J1[1]+0.3,z+0.12]; return {r,z,J1,J2,P,ang};}
+// 1 frame end (dropout + stays + hanger), see-through in the cutaway
+const frG=new THREE.Group();
+{const fr=tm(0x2fb5a8,0.98), fr2=tm(0x1f8077,0.98), al=tm(0x9aa6b8,0.98);
+ const dz=0.92;
+ tube([[0.1,1.25,dz],[-1.2,0.95,dz],[-2.6,0.6,dz],[-4.0,0.25,dz]],0.13,fr,frG);      // chainstay
+ tube([[0.0,1.35,dz],[-0.9,2.4,dz],[-1.9,3.5,dz],[-2.6,4.3,dz]],0.12,fr,frG);        // seatstay
+ const dp=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.16,8),fr2); dp.rotation.x=Math.PI/2; dp.position.set(0.05,1.25,dz); frG.add(dp);
+ box(0.36,0.16,0.18,fr2,0.25,1.12,dz,frG).rotation.z=-0.5;
+ const hg=box(0.24,0.95,0.12,al,0.55,0.75,dz+0.02,frG); hg.rotation.z=0.35;                  // derailleur hanger
+ noOl(cylZ(0.12,0.24,8,mat(0x5d6679),CC[0],CC[1],dz+0.08,frG)); noOl(cylZ(0.06,0.26,6,mat(0xffd23f),CC[0],CC[1],dz+0.1,frG)); // axle nut
+}
+part('FRAME END',frG,0,2.3,-0.5,-0.4);
+// 2 cassette: 7 toothed cogs on a dark carrier, spins with the wheel
+const csG=new THREE.Group(); const CAS=new THREE.Group(); CAS.position.set(CC[0],CC[1],0); csG.add(CAS);
+{const st=mat(0xd5dde8), st2=mat(0x9aa6b8), dk=mat(0x3a4256), og=mat(0xff8a3d);
+ for(let i=0;i<NC;i++){const r=COGR(i); const c=new THREE.Mesh(gearGeo(r,Math.round(r*26),0.07,0.18),i%2?st2:st); c.position.z=COGZ(i); CAS.add(c); c.userData.th=0.02;
+   if(r>0.7) for(let k=0;k<5;k++){const a=k/5*Math.PI*2+i; noOl(box(0.12,0.1,0.075,dk,(r*0.62)*Math.cos(a),(r*0.62)*Math.sin(a),COGZ(i),CAS));}}
+ cylZ(0.2,1.35,10,dk,0,0,0,CAS); noOl(cylZ(0.13,1.4,8,og,0,0,0,CAS));}
+part('CASSETTE',csG,0,0.6,-1.7,0.2);
+// 3 parallelogram arm (the secret, orange): B-knuckle body, two slanted links, P-knuckle, cable + housing
+const pgG=new THREE.Group();
+const og=mat(0xff8a3d), og2=mat(0xc9581c), dk=mat(0x30364a);
+const BKM=box(0.32,0.5,0.28,og2,BK[0],BK[1],BK[2],pgG); BKM.rotation.z=-0.3;
+noOl(cylZ(0.11,0.4,8,mat(0xffd23f),BK[0],BK[1]+0.2,BK[2],pgG));
+const LNK=[box(1,0.15,0.16,og,0,0,0,pgG), box(1,0.15,0.16,og,0,0,0,pgG)]; LNK.forEach(o=>o.userData.th=0.03);
+const PKM=box(0.2,0.34,0.22,og2,0,0,0,pgG); PKM.rotation.z=-0.3;
+const BOLT=noOl(cylZ(0.07,0.1,6,mat(0xffd23f),0,0,0,pgG));
+const CSTOP=[0.95,0.72,-0.35];
+noOl(cylZ(0.08,0.16,6,dk,CSTOP[0],CSTOP[1],CSTOP[2],pgG));
+const HOUS=tube([[-2.6,0.2,-0.3],[-1.3,0.25,-0.55],[0.2,0.55,-0.5],[0.85,0.7,-0.38],CSTOP],0.07,mat(0x1d2233),pgG);
+const CABLE=noOl(box(1,0.045,0.045,mat(0xe6ecf5),0,0,0,pgG)); const BEAD=noOl(box(0.1,0.09,0.09,mat(0xffd23f),0,0,0,pgG));
+part('SLANTED ARM',pgG,0,-0.6,1.7,0.4);
+// 4 return spring (yellow coil, inside the arm, always pulling back to the small cog)
+const spG=new THREE.Group();
+const SPR=(()=>{const pts=[]; for(let k=0;k<=160;k++){const u=k/160, a=u*Math.PI*2*7; pts.push(new THREE.Vector3(u,0.07*Math.cos(a),0.07*Math.sin(a)));} const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,0.018,5),mat(0xffd23f)); spG.add(o); return noOl(o);})();
+part('SPRING',spG,0,1.6,2.0,0.6);
+// 5 cage + two jockey wheels
+const cgG=new THREE.Group();
+const J=[0,1].map(()=>{const G=new THREE.Group(); const w=new THREE.Mesh(gearGeo(0.2,11,0.09,0),mat(0xffd23f)); w.userData.th=0.02; G.add(w); noOl(cylZ(0.07,0.12,6,dk,0,0,0,G)); cgG.add(G); return G;});
+const PL=[0,1].map(s=>{const o=box(1,0.15,0.05,s===0?tm(0x3a4256,0.98):mat(0x3a4256),0,0,0,cgG); o.userData.th=0.025; return o;});
+const PLC=[0,1].map(()=>noOl(cylZ(0.17,0.06,8,mat(0x5d6679),0,0,0,cgG)));
+part('CAGE + WHEELS',cgG,0,-1.7,1.0,0.5);
+// 6 chain: links that run along the real path (cog -> top run forward, lower run back -> lower wheel -> upper wheel -> cog)
+const chG=new THREE.Group(); const NL=150, LS=0.105; const LINKS=[];
+{const a=mat(0x5d6679), b=mat(0xc7d0dc); for(let k=0;k<NL;k++){const o=box(0.115,0.075,0.12,k%2?a:b,0,0,0,chG); o.userData.th=0.018; LINKS.push(o);}}
+part('CHAIN',chG,0,-3.0,-0.6,0.3);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=o.userData.th??0.045; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:17.8,D1:24.5,D2:17.5,F0:0.9,F1:0.8,F2:0.75};
+// OBJECT-SPECIFIC: gear state. g = target gear (0 = smallest cog). gd = where the arm/cage is, gc = where the chain sits on the cassette (follows a moment later)
+function gearAt(t){const C=TL.clicks; return 1+ease((t-C[0])/0.35)-ease((t-C[1])/0.35)+3*io((t-C[2])/0.9)-3*io((t-C[3])/0.9);}
+function stateAt(t){const C=TL.clicks; const m= t<C[2]? 0 : t<C[2]+1.6? 1 : t<C[3]? 2 : t<C[3]+1.6? 3 : 4; return {mode:m};}
+const _p=new THREE.Vector3();
+function chainPath(gd,gc){
+  const G=geo(gd), r=rOf(gc)+0.03, zc=zOf(gc), P=[];
+  const arc=(cx,cy,R,a0,a1,z,n)=>{for(let k=0;k<=n;k++){const a=lerp(a0,a1,k/n); P.push(new THREE.Vector3(cx+R*Math.cos(a),cy+R*Math.sin(a),z));}};
+  const RJ=0.23; const zd=G.z;
+  P.push(new THREE.Vector3(-4.6,G.J2[1]-RJ-0.05,lerp(zd,zc,0.6))); P.push(new THREE.Vector3(-2.2,G.J2[1]-RJ-0.02,lerp(zd,zc,0.3)));
+  arc(G.J2[0],G.J2[1],RJ,-Math.PI/2-0.3,0.5,zd,5);                     // under + around the rear of the lower wheel
+  arc(G.J1[0],G.J1[1],RJ,Math.PI+0.9,Math.PI*0.5+0.2,zd,4);            // up the front of the upper wheel
+  arc(CC[0],CC[1],r,-0.85,Math.PI/2,zc,12);                            // up the back of the cog
+  P.push(new THREE.Vector3(-1.4,CC[1]+r,zc)); P.push(new THREE.Vector3(-4.6,CC[1]+r-0.25,zc));
+  return new THREE.CatmullRomCurve3(P,false,'centripetal',0.5);
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0.3,1.0,0.9,1.4],[0,1.2,0,1.5],[0.9,0.2,0.6,0.8],[0.9,0.2,0.5,0.6],[0.0,-0.4,0.5,1.0],[-0.5,0.2,0.3,1.6]];
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=stateAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(k*0.2*Math.sin(t*0.8+i*1.3),k*0.25*Math.sin(t*0.9+i*1.7),k*0.06*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: cable pulls the slanted arm inward -> cage + wheels slide -> the chain climbs to a bigger cog a moment later; slack -> spring pulls it back
+  const gd=gearAt(t), gc=gearAt(t-0.35), G=geo(gd);
+  const off=(p,dx,dy,dz=0)=>[p[0]+dx,p[1]+dy,p[2]+dz];
+  bar(LNK[0],off(BK,0,0.16,0.05),off(G.P,0,0.16,0.05)); bar(LNK[1],off(BK,-0.05,-0.18,-0.05),off(G.P,-0.05,-0.18,-0.05));
+  PKM.position.set(...G.P);
+  const AN=off(G.P,-0.12,0.16,0.18); BOLT.position.set(...AN); bar(CABLE,CSTOP,AN);
+  const u=0.35/Math.hypot(AN[0]-CSTOP[0],AN[1]-CSTOP[1],AN[2]-CSTOP[2]); BEAD.position.set(lerp(AN[0],CSTOP[0],u),lerp(AN[1],CSTOP[1],u),lerp(AN[2],CSTOP[2],u)); BEAD.quaternion.copy(CABLE.quaternion);
+  bar(SPR,off(BK,0.02,0.16,-0.08),off(G.P,0.02,-0.18,-0.08));
+  J[0].position.set(...G.J1); J[1].position.set(...G.J2);
+  const spin=t*0.55; J[0].rotation.z=-spin/0.23; J[1].rotation.z=-spin/0.23; CAS.rotation.z=spin/0.9;
+  [1,-1].forEach((s,i)=>{bar(PL[i],off(G.J1,0,0,s*0.12),off(G.J2,0,0,s*0.12)); PL[i].scale.x+=0.45; PLC[i].position.set(G.J1[0],G.J1[1],G.z+s*0.13);});
+  const crv=chainPath(gd,gc); const Lc=crv.getLength();
+  LINKS.forEach((o,k)=>{const s=((k*LS+t*0.55)%(NL*LS)); if(s>Lc-0.02){o.visible=false;return;} o.visible=true; const uu=s/Lc; crv.getPointAt(uu,_p); o.position.copy(_p); const tg=crv.getTangentAt(uu); o.quaternion.setFromUnitVectors(_X,tg);});
+  const sh=Math.abs(gearAt(t)-gearAt(t-0.12)); LIGHT=cl(sh*6,0,0.8);
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (frame end goes see-through so the cassette, arm and spring show)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.82);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.55));
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(lerp(0.3,0.2,exCam),0.32,inCut), lerp(lerp(-0.55+0.1*Math.sin(t*0.6),-0.35,exCam),-0.7,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(bike|gears?|click|apart|frame|wheel|cassette|stack|small|big|bigger|smaller|secret|slanted|arm|sideways|spring|cage|chain|shifter|cable|pulls|pushes|slack|six|shift|comments|next)\.?$/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway: gear state
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const S=[['SMALL COG · FAST','#AAB5DD'],['CLICK! · CABLE PULLS ARM','#FFD23F'],['BIG COG · EASY CLIMB','#3DF58A'],['SLACK · SPRING PULLS BACK','#FF8A3D'],['SMALL COG · FAST','#AAB5DD']]; const m=st.R.mode;
+    txt(S[m][0],W/2,1395,30,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const G=geo(gearAt(t)); const BA=[BK[0],BK[1],BK[2]]; const AN=[G.P[0]-0.12,G.P[1]+0.16,G.P[2]+0.18];
+  const C=[[pgG,(CSTOP[0]+AN[0])/2,(CSTOP[1]+AN[1])/2,(CSTOP[2]+AN[2])/2,'CABLE',1,-250],[spG,(BK[0]+G.P[0])/2,(BK[1]+G.P[1])/2,(BK[2]+G.P[2])/2-0.08,'SPRING',1,120],[cgG,G.J1[0],G.J1[1],G.J1[2],'JOCKEY WHEELS',0,160],[csG,0,CC[1]+COGR(6)-0.1,COGZ(6),'CASSETTE',0,-200]];
+  const R=C.map(([o,dx,dy,dz,lab,right,off],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py+off};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1200,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (CLUNK! chain drops onto a bigger cog, TICK! shifter released); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0],'CLUNK!',csG,-1.4,CC[1]+1.6,0,'#FFD23F'],[C[1],'TICK!',csG,-1.4,CC[1]+1.6,0,'#FFFFFF'],[C[2],'CLUNK!',csG,-1.5,CC[1]+1.7,0,'#FFD23F'],[C[3],'TICK!',pgG,1.9,1.4,0.5,'#FFFFFF']];
+  TL.snaps.forEach((sn2,i)=>{const b=parts[i].userData.b; P.push([sn2,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
