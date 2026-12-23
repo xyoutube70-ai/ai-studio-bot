@@ -29,7 +29,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-19 r_XXib8ErV4: Gumball machine (IG https://www.instagram.com/reel/DhI-WhEQiAR/)
 - DONE 2026-12-20 oYz_wt5j2YI: Pepper grinder (IG https://www.instagram.com/reel/DhKC9-tpSEM/)
 - DONE 2026-12-20 Vx_Z2bQlsR0: Music box (IG https://www.instagram.com/reel/DhKlnRSAMOy/)
-- Tape dispenser
+- DONE 2026-12-20 Ppwpb-n35GU: Tape dispenser (IG https://www.instagram.com/reel/DhRwYs4BLrO/, Reel posted 2026-12-23)
 - Bike derailleur
 - Coin slot acceptor
 - Vending machine spiral
