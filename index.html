@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Shamdon — jonli treding tahlil</title>
+<title>Magnate FX — jonli treding tahlil</title>
 <meta name="description" content="Oltin (XAUUSD), Nasdaq (US100), S&amp;P 500, kumush, Bitcoin va Ethereum uchun jonli grafik, SMC tahlil (BOS, CHoCH, order block, FVG), avtomatik signal (kirish, SL, TP) va backtest.">
 <meta name="theme-color" content="#0b0e12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='6' fill='%230b0e12'/%3E%3Crect x='5' y='9' width='6' height='10' rx='1.5' fill='%231fc28b'/%3E%3Crect x='15' y='6' width='6' height='9' rx='1.5' fill='%23ef4f59'/%3E%3C/svg%3E">
@@ -35,12 +35,12 @@ button{cursor:pointer}
 .chip{flex:none;border:1px solid var(--ln);background:var(--p1);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
 .chip small{font-weight:500;opacity:.75;margin-left:5px;font-size:12px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-@media(max-width:600px){.brand span{display:none}.top .wrap{gap:10px}}
+@media(max-width:600px){.brand{font-size:16px;gap:7px}.top .wrap{gap:10px}}
 </style>
 <header class="top"><div class="wrap">
-  <a class="brand" href="#" id="home" aria-label="Shamdon bosh sahifa">
+  <a class="brand" href="#" id="home" aria-label="Magnate FX bosh sahifa">
     <svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true"><rect x="4" y="9" width="6" height="10" rx="1.5" fill="#1fc28b"/><path d="M7 4.5v4.5M7 19v3" stroke="#1fc28b" stroke-width="2" stroke-linecap="round"/><rect x="15" y="6" width="6" height="9" rx="1.5" fill="#ef4f59"/><path d="M18 2.5v3.5M18 15v6" stroke="#ef4f59" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>Shamdon</span>
+    <span>Magnate FX</span>
   </a>
   <nav class="mkts" id="mkts" aria-label="Bozorlar"></nav>
 </div></header>
@@ -262,7 +262,7 @@ button{cursor:pointer}
 .foot a{color:var(--ink)}
 </style>
 <footer class="foot">
-  <p style="margin:0"><b style="color:var(--ink)">Muhim:</b> Shamdon avtomatik texnik tahlil vositasi. Bu moliyaviy maslahat emas — signallar xato boʻlishi mumkin, har bir savdoda riskni oʻzingiz boshqaring.</p>
+  <p style="margin:0"><b style="color:var(--ink)">Muhim:</b> Magnate FX avtomatik texnik tahlil vositasi. Bu moliyaviy maslahat emas — signallar xato boʻlishi mumkin, har bir savdoda riskni oʻzingiz boshqaring.</p>
   <p style="margin:0">Narxlar: Hyperliquid (24/7 perp bozorlari) va Binance. Brokeringizdagi XAUUSD / US100 narxidan biroz farq qilishi mumkin. Grafik: <a href="https://www.tradingview.com/lightweight-charts/" rel="noopener">TradingView Lightweight Charts</a>.</p>
 </footer>
 
@@ -785,7 +785,7 @@ function renderQuote(){
   let hi=-Infinity,lo=Infinity;for(let i=k;i<n;i++){hi=Math.max(hi,d[i].h);lo=Math.min(lo,d[i].l)}
   const q=$('qChg');q.textContent=(ch>=0?'+':'')+fmt(ch)+'  ('+(ch>=0?'+':'')+(base?(ch/base*100).toFixed(2):'0.00')+'%)';q.className='qchg num '+(ch>=0?'up':'dn');
   $('qMeta').textContent='24 soat: ↑ '+fmt(hi)+'  ↓ '+fmt(lo)+'  ·  ATR '+fmt(I.atr[n-1]);
-  document.title=fmt(last.c)+' '+S.m.short+' — Shamdon';
+  document.title=fmt(last.c)+' '+S.m.short+' — Magnate FX';
 }
 function renderNote(){
   const lines=['<span>Manba: '+esc(S.src)+' · '+S.data.length+' sham · vaqt: mahalliy</span>'];
@@ -881,7 +881,7 @@ function claudeUrl(){
   const hv=TFS.filter(t=>S.mtf[t.id]&&S.mtf[t.id].v!=null).map(t=>t.label+' '+arrow(S.mtf[t.id].v)).join(', ');
   const zs=activeZones(1).concat(activeZones(-1)).slice(-4).map(z=>z.kind+(z.dir>0?' talab ':' taklif ')+fmt(z.bot)+'–'+fmt(z.top)).join('; ');
   const p=['Sen tajribali treyder-tahlilchisan. '+m.name+' ('+m.short+') uchun '+S.tf.label+' taymfreymda qisqa va aniq texnik tahlil yoz, oʻzbek tilida (lotin yozuvi): trend, struktura (BOS/CHoCH), muhim darajalar, yuqoriga va pastga ssenariylar, risklar. Oxirida savdo rejasi (kirish, SL, TP) ber va bu moliyaviy maslahat emasligini eslat.',
-    '','Maʼlumotlar (Shamdon, '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC):',
+    '','Maʼlumotlar (Magnate FX, '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC):',
     '- Narx: '+fmt(an.price),
     '- EMA20/50/200: '+fmt(an.e20)+' / '+fmt(an.e50)+' / '+fmt(an.e200),
     '- RSI14: '+(an.rsi!=null?an.rsi.toFixed(1):'—')+'; MACD: '+(an.ml!=null?an.ml.toFixed(3):'—')+' (gist. '+(an.mh!=null?an.mh.toFixed(3):'—')+'); ATR14: '+fmt(an.atr)+'; ADX: '+(an.adx!=null?an.adx.toFixed(1):'—'),

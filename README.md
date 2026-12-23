@@ -1,4 +1,4 @@
-# Shamdon — jonli treding tahlil sayti
+# Magnate FX — jonli treding tahlil sayti
 
 Oltin (XAUUSD), Nasdaq 100 (US100), S&P 500, kumush, Bitcoin va Ethereum uchun:
 
