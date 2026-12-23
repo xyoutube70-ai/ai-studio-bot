@@ -85,7 +85,7 @@ function agentsRun(){
     if(b&&b.n){
       const pf=b.pf===Infinity?99:b.pf;
       R.push('«'+PRE_NAME[S.p.preset]+'»: '+b.n+' savdo, '+Math.round(b.wr*100)+'% yutuq, PF '+(b.pf===Infinity?'∞':b.pf.toFixed(2)));
-      R.push('Natija '+(b.net>0?'+':'')+b.net.toFixed(1)+'R, eng katta pasayish −'+b.dd.toFixed(1)+'R ('+b.bars+' sham)');
+      R.push('Natija '+sn(b.net,1)+'R, eng katta pasayish −'+b.dd.toFixed(1)+'R ('+b.bars+' sham)');
       if(b.n<12){tag='MAʼLUMOT KAM';rel=.85;R.push('Savdolar soni kam — xulosaga ishonch past')}
       else if(pf>=1.3){tag='ISHONCHLI';cls='up'}
       else if(pf>=1){tag='OʻRTACHA';cls='gold';rel=.9}
@@ -116,7 +116,7 @@ function renderAI(){
   const col=c.dir>0?UP:c.dir<0?DN:'#8b93a5';
   const vb=c.buy+c.sell+c.neu||1;
   let h='<div class="aiw"><div class="chief"><div class="ah"><div class="av"><svg class="ic"><use href="#'+AG_IC.chief+'"/></svg></div><div class="an"><b>Bosh agent</b><small>6 agent xulosasi · '+sub+'</small></div></div>'+
-    '<div class="dec"><div><div class="big '+(c.dir>0?'up':c.dir<0?'dn':'mute')+'">'+(c.dir>0?'BUY':c.dir<0?'SELL':'KUTISH')+'</div><div class="sub">'+(c.dir>0?'Sotib olish ustun':c.dir<0?'Sotish ustun':'Aniq signal yoʻq — kuzatamiz')+' · baho '+(c.score>0?'+':'')+c.score.toFixed(0)+'/100</div></div>'+ring(c.conf,col)+'</div>'+
+    '<div class="dec"><div><div class="big '+(c.dir>0?'up':c.dir<0?'dn':'mute')+'">'+(c.dir>0?'BUY':c.dir<0?'SELL':'KUTISH')+'</div><div class="sub">'+(c.dir>0?'Sotib olish ustun':c.dir<0?'Sotish ustun':'Aniq signal yoʻq — kuzatamiz')+' · baho '+sn(c.score)+'/100</div></div>'+ring(c.conf,col)+'</div>'+
     '<div class="votes" aria-hidden="true"><i style="width:'+(c.buy/vb*100)+'%;background:var(--up)"></i><i style="width:'+(c.neu/vb*100)+'%;background:#3a404d"></i><i style="width:'+(c.sell/vb*100)+'%;background:var(--dn)"></i></div>'+
     '<div class="vlab"><span class="up">BUY: '+c.buy+'</span><span>Neytral: '+c.neu+'</span><span class="dn">SELL: '+c.sell+'</span></div>';
   if(g.dir){
@@ -209,7 +209,7 @@ function renderAnalysis(){
   const zones=zl(1)+zl(-1);
   const keep=el.scrollTop;
   el.innerHTML='<div class="anaw"><div class="vbar"><div class="vtop"><span class="mute" style="font-weight:600;font-size:13px">Umumiy baho · '+esc(S.m.sym)+' '+S.tf.label+'</span><b class="'+vc+'">'+vt+'</b></div>'+
-    '<div class="vtrack"><div class="vmark" style="left:'+(50+an.score/2).toFixed(1)+'%"></div></div><div class="vlab2 num"><span>Sotish −100</span><span>'+(an.score>0?'+':'')+an.score.toFixed(0)+'</span><span>+100 Sotib olish</span></div></div>'+
+    '<div class="vtrack"><div class="vmark" style="left:'+(50+an.score/2).toFixed(1)+'%"></div></div><div class="vlab2 num"><span>Sotish −100</span><span>'+sn(an.score)+'</span><span>+100 Sotib olish</span></div></div>'+
     '<div class="h3">Tarkibiy qismlar</div>'+cbar('Trend',an.cp.trend)+cbar('Struktura',an.cp.str)+cbar('Momentum',an.cp.mom)+cbar('Katta TF',an.mtf)+cbar('Narx zonasi',an.cp.zone)+
     '<div class="h3">Taymfreymlar boʻyicha trend</div><div class="mtf">'+mtf+'</div>'+
     '<div class="h3">Koʻrsatkichlar</div><div class="kv">'+kv('RSI 14',an.rsi!=null?an.rsi.toFixed(1):'—')+kv('ADX 14',an.adx!=null?an.adx.toFixed(1):'—')+kv('MACD',an.ml!=null?an.ml.toFixed(Math.min((S.m.dec||2)+1,5)):'—')+kv('ATR 14',fmt(an.atr))+kv('EMA 20',fmt(an.e20))+kv('EMA 50',fmt(an.e50))+kv('EMA 200',fmt(an.e200))+kv('Zona',an.pos==null?'—':an.pos<0.5?'Diskont':'Premium')+'</div>'+

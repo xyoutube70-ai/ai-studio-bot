@@ -32,10 +32,10 @@ function renderBT(){
   const W=320,H=110,c=r.curve,mx=Math.max(...c,0),mn=Math.min(...c,0),sx=W/Math.max(1,c.length-1),sy=v=>H-6-(v-mn)/((mx-mn)||1)*(H-12);
   const pts=c.map((v,i)=>(i*sx).toFixed(1)+','+sy(v).toFixed(1)).join(' '),col=r.net>=0?UP:DN;
   const svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Kapital egri chizigʻi (R)"><line x1="0" x2="'+W+'" y1="'+sy(0).toFixed(1)+'" y2="'+sy(0).toFixed(1)+'" stroke="#3a4250" stroke-dasharray="3 4"/><polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>';
-  const rows=r.trades.slice(-8).reverse().map(t=>'<tr><td class="num">'+dt(S.data[t.ei].t)+'</td><td class="'+(t.dir>0?'up':'dn')+'">'+(t.dir>0?'BUY':'SELL')+'</td><td class="num">'+fmt(t.ep)+'</td><td class="num">'+fmt(t.xp)+'</td><td class="num '+(t.r>0?'up':'dn')+'">'+(t.r>0?'+':'')+t.r.toFixed(1)+'R</td></tr>').join('');
+  const rows=r.trades.slice(-8).reverse().map(t=>'<tr><td class="num">'+dt(S.data[t.ei].t)+'</td><td class="'+(t.dir>0?'up':'dn')+'">'+(t.dir>0?'BUY':'SELL')+'</td><td class="num">'+fmt(t.ep)+'</td><td class="num">'+fmt(t.xp)+'</td><td class="num '+(t.r>0?'up':'dn')+'">'+sn(t.r,1)+'R</td></tr>').join('');
   el.innerHTML=head+'<div class="kpi">'+k('Savdolar',r.n)+k('Yutuq',(r.wr*100).toFixed(0)+'%',r.wr>=.5?'up':'')+k('Profit faktor',pf,r.pf>=1?'up':'dn')+
-    k('Sof natija',(r.net>0?'+':'')+r.net.toFixed(1)+'R',r.net>=0?'up':'dn')+k('Maks. pasayish','−'+r.dd.toFixed(1)+'R','dn')+k('Ketma-ket zarar',r.ms)+'</div>'+
-    '<div class="eq">'+svg+'</div><p class="fine">R = bitta savdodagi risk. Har savdoda kapitalning 1% riski bilan natija ≈ '+(r.net>0?'+':'')+r.net.toFixed(1)+'% (murakkab foizsiz).'+(r.open?' Ochiq savdo: '+(r.open.dir>0?'BUY':'SELL')+' '+fmt(r.open.ep)+'.':'')+'</p>'+
+    k('Sof natija',sn(r.net,1)+'R',r.net>=0?'up':'dn')+k('Maks. pasayish','−'+r.dd.toFixed(1)+'R','dn')+k('Ketma-ket zarar',r.ms)+'</div>'+
+    '<div class="eq">'+svg+'</div><p class="fine">R = bitta savdodagi risk. Har savdoda kapitalning 1% riski bilan natija ≈ '+sn(r.net,1)+'% (murakkab foizsiz).'+(r.open?' Ochiq savdo: '+(r.open.dir>0?'BUY':'SELL')+' '+fmt(r.open.ep)+'.':'')+'</p>'+
     '<table class="tr"><thead><tr><th>Sana</th><th>Yoʻn.</th><th>Kirish</th><th>Chiqish</th><th>R</th></tr></thead><tbody>'+rows+'</tbody></table>'+
     '<p class="fine">Spred, komissiya va sirpanish hisobga olinmagan. Bir sham ichida SL ham, TP ham tegsa — SL deb hisoblanadi. Oʻtmish natijasi kelajakni kafolatlamaydi.</p>';
 }

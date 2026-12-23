@@ -30,6 +30,7 @@ const usd=(v,sign)=>{
   return s+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 };
 const sfmt=(v,d)=>v==null||!isFinite(v)?'—':(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d);
+const sn=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d==null?0:d);
 const pct=(v,d)=>v==null||!isFinite(v)?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d==null?2:d)+'%';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
