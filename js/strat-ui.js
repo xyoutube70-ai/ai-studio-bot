@@ -68,8 +68,10 @@ class StratLayer{
     const list=ST.on.filter(id=>!ST.hide.has(id)&&ST.res[id]&&!ST.res[id].na).sort((a,b)=>(a===ST.sel)-(b===ST.sel));
     /* the selected strategy is drawn in full, the others stay faint and without captions */
     const dim=id=>{ctx.globalAlpha=id===ST.sel?1:.38};
+    const o=front&&list.includes(ST.sel)?ST.res[ST.sel].open:null,plan=o&&o.ei<=g.i1?planTags(g,o):null; /* their places are kept free first and they are drawn last, on top */
     if(front)for(const id of list.slice().reverse()){dim(id);paintTrades(g,ST.res[id],id,ST.on.indexOf(id))}
     for(const id of list){dim(id);front?paintFront(g,ST.res[id],id):paintBack(g,ST.res[id],id)}
+    if(plan){ctx.globalAlpha=1;paintPlan(g,o,plan)}
     ctx.restore();
   }
 }
@@ -140,7 +142,7 @@ function paintFront(g,r,id){
 }
 /* arrows at every signal; the selected strategy also shows each result and the plan of its last trade */
 function paintTrades(g,r,id,k){
-  const {ctx,X,Y,W,sp,i0,i1,n}=g,sel=id===ST.sel,d=S.data,T=r.open?r.trades.concat(r.open):r.trades,plan=sel&&r.open&&r.open.ei<=i1?planTags(g,r.open):null;let shown=0;
+  const {ctx,X,Y,W,sp,i0,i1,n}=g,sel=id===ST.sel,d=S.data,T=r.open?r.trades.concat(r.open):r.trades;let shown=0;
   if(sel&&sp>1.5){ctx.setLineDash([2,3]);ctx.lineWidth=1.4;for(const t of T){if(t.xi==null||t.xi<i0||t.ei>i1)continue;ctx.strokeStyle=t.r>0?'rgba(31,194,139,.8)':'rgba(239,79,89,.8)';ctx.beginPath();ctx.moveTo(X(t.ei),Y(t.ep));ctx.lineTo(X(t.xi),Y(t.xp));ctx.stroke();ctx.beginPath();ctx.arc(X(t.xi),Y(t.xp),2.4,0,7);ctx.fillStyle=t.r>0?UP:DN;ctx.fill()}ctx.setLineDash([])}
   const arrow=(i,dir,hollow,text)=>{const y0=Y(dir>0?d[i].l:d[i].h);if(y0==null)return;const x=X(i),y=y0+dir*(9+k*13),s=clamp(sp*.55,3.6,6.4),c=dir>0?UP:DN;
     ctx.beginPath();ctx.moveTo(x,y-dir*s);ctx.lineTo(x-s,y+dir*s*.75);ctx.lineTo(x+s,y+dir*s*.75);ctx.closePath();
@@ -148,7 +150,6 @@ function paintTrades(g,r,id,k){
     g.used.push([x-s,y-s,x+s,y+s]);if(text)lab(g,text,x,y+dir*(s+8),c,'c')};
   for(let q=T.length-1;q>=0;q--){const t=T[q];if(t.si>i1)continue;if(t.si<i0)break;arrow(t.si,t.dir,false,sel&&sp>=5&&shown++<8?SIDE(t.dir):'')}
   if(r.forming&&r.forming.i<=i1)arrow(r.forming.i,r.forming.dir,true,SIDE(r.forming.dir)+'?');
-  if(plan)paintPlan(g,r.open,plan);
 }
 
 /* ---------- chips over the chart ---------- */

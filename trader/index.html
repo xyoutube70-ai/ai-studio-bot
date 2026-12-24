@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz" data-app="trader" data-base="../" data-v="10">
+<html lang="uz" data-app="trader" data-base="../" data-v="11">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=10">
+<link rel="stylesheet" href="../css/app.css?v=11">
 </head>
 <body data-view="chart">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -83,7 +83,7 @@
 
 <div id="app">
   <header id="top">
-    <a class="logo" href="./" id="home" aria-label="Magnate Trader, bosh sahifa"><svg class="mark" aria-hidden="true"><use href="#logo-t"/></svg><span class="lt">Magnate <i>Trader</i></span></a>
+    <a class="logo" href="./index.html" id="home" aria-label="Magnate Trader, bosh sahifa"><svg class="mark" aria-hidden="true"><use href="#logo-t"/></svg><span class="lt">Magnate <i>Trader</i></span></a>
     <button class="symbtn" id="symBtn" type="button" aria-label="Bozorni tanlash" aria-haspopup="dialog">
       <span class="sb-l"><b id="hSym">XAU/USD</b><small id="hName">Oltin</small></span>
       <span class="sb-r"><b id="hPx" class="num">—</b><small id="hChg" class="num">—</small></span>
@@ -91,8 +91,8 @@
     </button>
     <div class="tfs dk" data-tfs role="group" aria-label="Taymfreym"></div>
     <button class="hb dk" type="button" data-open="typeDlg" title="Grafik turi" aria-label="Grafik turi"><svg class="ic"><use data-typeic href="#i-candles"/></svg></button>
-    <button class="hb dk stb" type="button" data-open="stDlg"><svg class="ic" aria-hidden="true"><use href="#i-strat"/></svg><span>Strategiyalar</span></button>
-    <button class="hb dk" type="button" data-open="indDlg"><svg class="ic" aria-hidden="true"><use href="#i-ind"/></svg><span class="lbl">Indikatorlar</span></button>
+    <button class="hb dk stb" type="button" data-open="stDlg" title="Strategiyalar"><svg class="ic" aria-hidden="true"><use href="#i-strat"/></svg><span>Strategiyalar</span></button>
+    <button class="hb dk" type="button" data-open="indDlg" aria-label="Indikatorlar" title="Indikatorlar"><svg class="ic" aria-hidden="true"><use href="#i-ind"/></svg><span class="lbl">Indikatorlar</span></button>
     <span class="grow"></span>
     <span class="live dk" id="liveBadge"><i class="dot" id="srcDot"></i><span id="srcTxt">Ulanmoqda…</span></span>
     <button class="acct" type="button" id="acctBtn" data-open="accDlg" aria-label="Demo hisob"><span class="demo">DEMO</span><span class="acct-v"><small>Kapital</small><b id="hEq" class="num">$10,000.00</b></span></button>
@@ -234,16 +234,16 @@
   <div class="dh"><h2 id="cfT">Tasdiqlash</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="db"><p id="cfMsg" class="lead"></p><div class="dbtns"><button class="btn ghost" type="button" data-close>Bekor qilish</button><button class="btn red" type="button" id="cfOk">Ha</button></div></div>
 </dialog>
-<script defer src="../vendor/lightweight-charts-5.3.0.js?v=10"></script>
-<script defer src="../js/core.js?v=10"></script>
-<script defer src="../js/strategies.js?v=10"></script>
-<script defer src="../js/strategy-info.js?v=10"></script>
-<script defer src="../js/chart.js?v=10"></script>
-<script defer src="../js/strat-ui.js?v=10"></script>
-<script defer src="../js/trade.js?v=10"></script>
-<script defer src="../js/robots.js?v=10"></script>
-<script defer src="../js/agents.js?v=10"></script>
-<script defer src="../js/ui.js?v=10"></script>
-<script defer src="../js/app.js?v=10"></script>
+<script defer src="../vendor/lightweight-charts-5.3.0.js?v=11"></script>
+<script defer src="../js/core.js?v=11"></script>
+<script defer src="../js/strategies.js?v=11"></script>
+<script defer src="../js/strategy-info.js?v=11"></script>
+<script defer src="../js/chart.js?v=11"></script>
+<script defer src="../js/strat-ui.js?v=11"></script>
+<script defer src="../js/trade.js?v=11"></script>
+<script defer src="../js/robots.js?v=11"></script>
+<script defer src="../js/agents.js?v=11"></script>
+<script defer src="../js/ui.js?v=11"></script>
+<script defer src="../js/app.js?v=11"></script>
 </body>
 </html>
