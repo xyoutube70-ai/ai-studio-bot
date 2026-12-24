@@ -32,7 +32,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-20 Ppwpb-n35GU: Tape dispenser (IG https://www.instagram.com/reel/DhRwYs4BLrO/, Reel posted 2026-12-23)
 - DONE 2026-12-23 EiXd2yjY3M0: Bike derailleur (IG https://www.instagram.com/reel/DhRxd76MdKk/)
 - DONE 2026-12-23 PDMmBgJCKyY: Coin slot acceptor (IG https://www.instagram.com/reel/DhS2mBmqlZg/)
-- IG-only 2026-12-24 https://www.instagram.com/reel/DhUWOFXBhKg/: Vending machine spiral (MP4 howitclicks/ep32-vending-machine.mp4; YouTube upload rate-limited, upload next run)
+- DONE 2026-12-24 uLRuG_9FlY8: Vending machine spiral (IG https://www.instagram.com/reel/DhUWOFXBhKg/)
 - Stopwatch button
 - Hand air pump
 - Retractable dog leash
