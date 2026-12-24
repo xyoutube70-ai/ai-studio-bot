@@ -7,7 +7,7 @@ airplane toilets, highway toll readers, laundromat washers, vending machine mark
 ALSO ALREADY ON THE CHANNEL (2026-12-08..11, never repeat, not even with a new angle): gas pumps (made 7 times already!), toll gantries / E-ZPass (6 times), car washes (3), corner-store / bodega ATMs (3), Coinstar (2), self-checkout (2), laundromat washer running cost, vending machine fake-coin detection, airport baggage maze, EV fast chargers.
 
 ALSO ALREADY ON THE CHANNEL (checked 2026-12-18, never repeat, not even with a new angle): ATMs of ANY kind (5 videos: dispenser, corner store, bodega, fees), TSA / airport bag scanners, red light cameras, parking meters (2), ice kiosks / ice vending (2), arcade games, pinball, slushie machines, soda fountains, espresso machines, popcorn machines, USPS mail sorting, shopping carts, photo booths, massage chairs.
-HARD BAN LIST (skip any topic whose machine/business contains one of these words): atm, cash machine, gas, fuel, pump, toll, e-zpass, gantry, car wash, coinstar, coin, self-checkout, checkout, laundromat, washer, vending, ice, parking, ev charger, charger, baggage, luggage, tsa, scanner, red light, camera, arcade, pinball, slushie, soda, espresso, coffee, popcorn, photo booth, massage chair, shopping cart, mail, usps, scooter, lottery, minibar, cruise, pawn, gold tester, dryer, card tap.
+HARD BAN LIST (skip any topic whose machine/business contains one of these words): atm, cash machine, gas, fuel, pump, toll, e-zpass, gantry, car wash, coinstar, coin, self-checkout, checkout, laundromat, washer, vending, ice, parking, ev charger, charger, baggage, luggage, tsa, scanner, red light, camera, arcade, pinball, slushie, soda, espresso, coffee, popcorn, photo booth, massage chair, shopping cart, mail, usps, scooter, lottery, minibar, cruise, pawn, gold tester, dryer, card tap, rotisserie.
 
 RULE: before picking, compare the topic with the titles of the channel's last 50 uploads. If the same machine or business is already there, skip it and take the next one. Always mark the topic DONE here right after uploading and push it, so the next run sees it.
 
@@ -39,7 +39,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-23 ueZRsDy2VE0: Pawn shop gold buying / XRF gold tester (ep18)
 
 NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
-- Costco rotisserie chicken oven ($4.99 loss leader)
+- DONE 2026-12-24 rT83cQiZcpo: Costco rotisserie chicken oven ($4.99 loss leader) (ep19)
 - Printer ink cartridge
 - Conveyor pizza oven
 - Building elevator
