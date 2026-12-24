@@ -362,7 +362,7 @@ function openAccount(){
     '<div class="dbtns" style="justify-content:flex-start"><button class="btn red sm" type="button" id="aReset">Hisobni noldan boshlash</button></div>'+
     '<div class="h3">Haqiqiy brokerni ulash</div>'+
     '<div class="conn"><div class="av"><svg class="ic"><use href="#i-link"/></svg></div><div><b>MetaTrader 4 / 5 hisobi <span class="soon">TEZ ORADA</span></b><p>MT4/MT5 broker hisobini ulash alohida pullik xizmat orqali ishlaydi va hali sozlanmagan. Hozircha barcha savdo demo hisobda.</p></div></div>'+
-    '<p class="fine">Demo hisob faqat shu qurilmada saqlanadi. Bu oʻquv vositasi, moliyaviy maslahat emas. <a href="../">Magnate FX tahlil sayti</a></p>';
+    '<p class="fine">Demo hisob faqat shu qurilmada saqlanadi. Bu oʻquv vositasi, moliyaviy maslahat emas. <a href="../index.html">Magnate FX tahlil sayti</a></p>';
   $('aOne').onchange=e=>{ACC.oneClick=e.target.checked;accSave();updateOTB()};
   $('aLev').onchange=e=>{
     const v=+e.target.value;

@@ -80,7 +80,7 @@ async function poll(){
       S.A=computeAll(d);
       renderTail(grew?from-1:from);
       analyze();stratRun();refreshPanels();
-      if(grew&&!ST.busy&&Date.now()-ST.at>60000)rankStart();
+      if(grew&&!ST.busy&&Date.now()-ST.at>290000)rankStart();
     }
     setSrc('live','Jonli · '+S.src+' · '+clock(Date.now()));
     if(Date.now()-S.mtfAt>120000)loadMTF(tok);

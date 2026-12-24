@@ -121,7 +121,7 @@ async function hlPost(body,ms){
   return getJSON(HL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},ms);
 }
 async function fromHL(coin,tf,count){
-  const end=Date.now(),start=end-count*tf.sec*1000;let err;
+  const end=Date.now(),start=Math.max(14e11,end-count*tf.sec*1000);let err; /* the exchange refuses dates before its time, which 3000 weekly candles would ask for */
   for(let a=0;a<2;a++){
     try{
       const r=await hlPost({type:'candleSnapshot',req:{coin,interval:tf.id,startTime:start,endTime:end}});

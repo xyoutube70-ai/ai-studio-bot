@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path'),root=path.join(__di
 const ctx={console,document:undefined,localStorage:undefined};vm.createContext(ctx);
 vm.runInContext(['core','strategies','strategy-info'].map(f=>fs.readFileSync(root+'/js/'+f+'.js','utf8')).join('\n;\n')+'\n;globalThis.X={SINFO,SCATS,thumb,TFS,esc}',ctx);
 const {SINFO,SCATS,thumb,TFS,esc}=ctx.X,tf=t=>TFS.find(x=>x.id===t).label,cats=SCATS.filter(c=>c[0]!=='ai');
-const card=x=>`<article id="${x.id}"><div class="pic">${thumb(x.pic)}</div><div><h3>${esc(x.name)}</h3><p class="by">${esc(x.by)} · ${x.tfs.map(tf).join(', ')}</p><p>${esc(x.d)}</p><dl><dt>Kirish</dt><dd>${esc(x.en)}</dd><dt>Stop</dt><dd>${esc(x.sl)}</dd><dt>Maqsad</dt><dd>${esc(x.tp)}</dd></dl><a href="../?s=${x.id}#XAUUSD-${x.tfs[Math.min(1,x.tfs.length-1)]}">Oltin grafigida ochish</a></div></article>`;
+const card=x=>`<article id="${x.id}"><div class="pic">${thumb(x.pic)}</div><div><h3>${esc(x.name)}</h3><p class="by">${esc(x.by)} · ${x.tfs.map(tf).join(', ')}</p><p>${esc(x.d)}</p><dl><dt>Kirish</dt><dd>${esc(x.en)}</dd><dt>Stop</dt><dd>${esc(x.sl)}</dd><dt>Maqsad</dt><dd>${esc(x.tp)}</dd></dl><a href="../index.html?s=${x.id}#XAUUSD-${x.tfs[Math.min(1,x.tfs.length-1)]}">Oltin grafigida ochish</a></div></article>`;
 const ld={'@context':'https://schema.org','@type':'ItemList',name:'Treding strategiyalari',numberOfItems:SINFO.length,itemListElement:SINFO.map((x,i)=>({'@type':'ListItem',position:i+1,name:x.name,url:URL_+'strategiyalar/#'+x.id}))};
 fs.mkdirSync(root+'/strategiyalar',{recursive:true});
 fs.writeFileSync(root+'/strategiyalar/index.html',`<!DOCTYPE html>
@@ -39,13 +39,13 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--ln);color:var
 </style>
 </head>
 <body>
-<header><a href="../"><img src="../icons/favicon.svg" alt="" width="30" height="30"><span>Magnate <i>FX</i></span></a><a class="go" href="../">Grafikni ochish</a></header>
+<header><a href="../index.html"><img src="../icons/favicon.svg" alt="" width="30" height="30"><span>Magnate <i>FX</i></span></a><a class="go" href="../index.html">Grafikni ochish</a></header>
 <main>
 <h1>Mashhur treding strategiyalari oʻzbek tilida</h1>
 <p class="lead">Dunyodagi treyderlar eng koʻp ishlatadigan ${SINFO.length} ta strategiya: nima ekani, qachon kirilishi, stop va maqsad qayerga qoʻyilishi. Har birini Magnate FX grafigida bir bosishda koʻrish mumkin.</p>
 <nav aria-label="Turkumlar">${cats.map(([k,l])=>`<a href="#t-${k}">${l}</a>`).join('')}</nav>
 ${cats.map(([k,l])=>`<h2 id="t-${k}">${l}</h2>\n`+SINFO.filter(x=>x.cat===k).map(card).join('\n')).join('\n')}
-<footer>Magnate FX. Bu oʻquv maʼlumoti, moliyaviy maslahat emas. Strategiyaning oʻtmishdagi natijasi kelajakni kafolatlamaydi. <a href="../trader/">Magnate Trader ilovasi</a></footer>
+<footer>Magnate FX. Bu oʻquv maʼlumoti, moliyaviy maslahat emas. Strategiyaning oʻtmishdagi natijasi kelajakni kafolatlamaydi. <a href="../trader/index.html">Magnate Trader ilovasi</a></footer>
 </main>
 </body>
 </html>

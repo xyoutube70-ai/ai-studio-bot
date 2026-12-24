@@ -99,7 +99,7 @@ function brain(){
   const an=S.an,c=council(),score=clamp(c?.5*an.score+50*c.v:an.score,-100,100),dir=score>=25?1:score<=-25?-1:0;
   if(!dir)S.sig=waitLevels(an);
   else{
-    const b=c&&(dir>0?c.buy:c.sell).find(r=>r.grade>=55&&r.now.ago<=8&&(an.price-r.now.sl)*dir>.4*an.atr&&(an.price-r.now.sl)*dir<4*an.atr);
+    const b=c&&(dir>0?c.buy:c.sell).find(r=>{const k=(an.price-r.now.sl)*dir;return r.grade>=55&&r.now.ago<=8&&r.now.tp!=null&&k>.4*an.atr&&k<2.5*an.atr&&(r.now.tp-an.price)*dir>=k}); /* only a fresh signal with its own target still ahead can carry the plan */
     if(b){const k=(an.price-b.now.sl)*dir;S.sig={dir,entry:an.price,sl:b.now.sl,risk:k,tp:[1,2,3].map(q=>an.price+dir*q*k),lim:null,by:S_BY[b.id].name,id:b.id,grade:b.grade}}
     else S.sig=atrPlan(an,dir);
   }
@@ -144,7 +144,7 @@ function renderAI(){
 }
 function tgText(){
   const g=S.sig,an=S.an,m=S.m,tf=S.tf.label,L=[];
-  const link=new URL(BASE||'./',location.href).href.split('#')[0].replace(/index\.html$/,'')+'#'+m.id+'-'+S.tf.id;
+  const link=new URL(BASE+'index.html',location.href).href+'#'+m.id+'-'+S.tf.id;
   if(g.dir){
     L.push('🎩 Magnate FX · '+m.sym+' · '+tf,'',(g.dir>0?'🟢 BUY':'🔴 SELL')+' — '+fmt(g.entry));
     if(g.id)L.push('📐 Strategiya: '+g.by+' (ball '+g.grade+'/100)');

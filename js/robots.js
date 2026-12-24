@@ -22,7 +22,7 @@ async function robTick(){
       try{await robStep(r,tf,bar);r.err=0}catch(e){r.err=(r.err||0)+1;if(r.err<4)continue}
       r.bar=bar;robSave();
     }
-  }finally{robBusy=false;renderRobots()}
+  }finally{robBusy=false;renderRobots();robAwake()}
 }
 async function robStep(r,tf,bar){
   const m=mkById(r.sym),ai=r.st==='ai',{data}=await loadCandles(m,tf,ai?COUNT:1500);
@@ -46,12 +46,20 @@ async function robStep(r,tf,bar){
     openMarket(r.sym,s.dir,lot,s.sl,s.tp!=null?s.tp:s.rr?en+s.dir*s.rr*risk:null,'robot '+robName(r)+(ai?' → '+S_BY[id].name:''),{rb:r.id,st:id});return;
   }
 }
-/* rank every strategy once, in its own worker */
-const rankOnce=(m,sec,d)=>new Promise((ok,no)=>{
-  const w=new Worker(BASE+'js/worker.js'+VER),L=[];
-  w.onmessage=e=>{for(const x of e.data.rows||[])if(!x.na)L.push(x);if(e.data.done){w.terminate();ok(L)}};w.onerror=e=>{w.terminate();no(e)};
+/* rank every strategy once, in its own worker (or here, when workers are not available) */
+const rankOnce=(m,sec,d)=>new Promise(ok=>{
+  const L=[],here=async()=>{const C=mkCtx(d,m,sec);for(const x of SINFO){await wait(0);const r=evaluate(C,x.id);if(!r.na)L.push(r)}ok(L)};let w;
+  try{w=new Worker(BASE+'js/worker.js'+VER)}catch(e){here();return}
+  w.onmessage=e=>{for(const x of e.data.rows||[])if(!x.na)L.push(x);if(e.data.done){w.terminate();ok(L)}};w.onerror=()=>{w.terminate();L.length=0;here()};
   w.postMessage({tok:1,sec,d,m:{id:m.id,cat:m.cat,dec:m.dec,spr:m.spr}});
 });
+/* robots stop when the screen locks, so keep it on while one is running */
+let wake=null;
+async function robAwake(){
+  const need=ROB.some(r=>r.on)&&!document.hidden;
+  if(need&&!wake&&navigator.wakeLock)try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}catch(e){}
+  else if(!need&&wake){wake.release();wake=null}
+}
 
 /* ---------- panel ---------- */
 function robAdd(x){
@@ -78,7 +86,7 @@ function renderRobots(){
   let h='<div class="stw"><button type="button" class="btn gold" data-open="robDlg"><svg class="ic"><use href="#i-robot"/></svg>Yangi robot</button>';
   if(ROB.length)h+=ROB.map(robCard).join('');
   else h+='<p class="empty">Robot strategiyani oʻzi kuzatadi va demo hisobda savdo ochadi. Boshlash uchun birini tanlang:</p><div class="slist">'+ROB_START.map((x,i)=>'<div class="srow"><button type="button" class="smain" data-rob-start="'+i+'">'+(x.st==='ai'?'<span class="av gold"><svg class="ic"><use href="#i-ai"/></svg></span>':thumb(S_BY[x.st].pic))+'<span class="sn1"><b>'+esc(robName(x))+'</b><small>'+mkById(x.sym).name+' · '+tfById(x.tf).label+' · risk 1%'+(x.st==='ai'?' · strategiyani AI tanlaydi':'')+'</small></span><span class="sres"><svg class="ic"><use href="#i-plus"/></svg></span></button></div>').join('')+'</div>';
-  el.innerHTML=h+'<p class="fine">Robotlar ilova ochiq turganda ishlaydi. Ilova yopilsa, yangi savdo ochmaydi, ochiq savdolarning stop va maqsadi esa keyingi ochilishda hisoblanadi. Barcha savdo demo hisobda.</p></div>';
+  el.innerHTML=h+'<p class="fine">Robotlar ilova ochiq turganda ishlaydi, shuning uchun robot yoqilganda ekran oʻchmaydi. Ilova yopilsa, yangi savdo ochilmaydi, ochiq savdolarning stop va maqsadi keyingi ochilishda hisoblanadi. Barcha savdo demo hisobda.</p></div>';
   el.scrollTop=keep;
 }
 function openRobot(pre){

@@ -218,7 +218,7 @@ function renderStratPanel(){
 function rankStart(){
   if(S.mode!=='chart'||!S.data.length)return;
   if(ST.w&&ST.busy){ST.w.terminate();ST.w=null}
-  const tok=++ST.tok;ST.busy=true;ST.done=0;ST.at=Date.now();ST.rankBars=S.data.length;
+  const tok=++ST.tok;ST.busy=true;ST.done=0;ST.at=Date.now();
   if(!ST.w){try{ST.w=new Worker(BASE+'js/worker.js'+VER);ST.w.onerror=()=>{ST.busy=false;ST.w=null;rankLocal(ST.tok)}}catch(e){ST.w=null}}
   if(!ST.w){rankLocal(tok);return}
   ST.w.onmessage=e=>rankMsg(e.data);
