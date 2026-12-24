@@ -82,10 +82,22 @@ function lab(g,t,x,y,c,align,force){
   if(X>g.W||X+w<0)return false;
   g.used.push([X,yy-6,X+w,yy+6]);ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(15,18,23,.88)';ctx.strokeText(t,X,yy);ctx.fillStyle=c;ctx.fillText(t,X,yy);return true;
 }
-function tag(g,t,x,y,bg,fg){
-  const {ctx}=g;ctx.font='700 11px Inter,system-ui,sans-serif';const w=ctx.measureText(t).width+12,X=Math.max(2,Math.min(x,g.W-w-4));
-  let yy=y;for(let k=0;k<6&&g.used.some(u=>X<u[2]&&X+w>u[0]&&yy-9<u[3]&&yy+9>u[1]);k++)yy+=y<g.H/2?19:-19;
-  g.used.push([X,yy-9,X+w,yy+9]);ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect?ctx.roundRect(X,yy-9,w,18,4):ctx.rect(X,yy-9,w,18);ctx.fill();ctx.fillStyle=fg;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(t,X+6,yy+.5);
+/* entry, stop and target of the open trade: tags at the right edge, in price order, and nothing else is written over them */
+const F_TAG='700 11px Inter,system-ui,sans-serif';
+function planTags(g,t){
+  const {ctx,W,H,Y}=g,sl=t.tsl!=null?t.tsl:t.sl;ctx.font=F_TAG;
+  const L=[[t.tp,UP,'TP ','#04231a'],[sl,DN,'SL ','#2a0507'],[t.ep,'#e9ebf0',SIDE(t.dir)+' ','#0f1217',[2,3]]].filter(r=>r[0]!=null)
+    .map(([p,c,k,fg,ds])=>({y:Y(p),c,fg,ds:ds||[],text:k+fmt(p)})).filter(r=>r.y!=null&&r.y>-2&&r.y<H+2).sort((a,b)=>a.y-b.y);
+  L.forEach((r,k)=>{r.w=ctx.measureText(r.text).width+12;r.x=W-r.w-4;r.ty=Math.max(11,r.y,k?L[k-1].ty+20:0)});
+  for(let k=L.length-1,m=H-11;k>=0;k--){L[k].ty=Math.min(L[k].ty,m);m=L[k].ty-20}
+  for(const r of L)g.used.push([r.x,r.ty-9,r.x+r.w,r.ty+9]);
+  return L;
+}
+function paintPlan(g,t,L){
+  const {ctx,W}=g,xa=g.X(t.ei);
+  for(const r of L){ctx.strokeStyle=r.c;ctx.lineWidth=1.3;ctx.setLineDash(r.ds);ctx.beginPath();ctx.moveTo(xa,r.y);ctx.lineTo(W,r.y);ctx.stroke()}
+  ctx.setLineDash([]);ctx.font=F_TAG;ctx.textAlign='left';ctx.textBaseline='middle';
+  for(const r of L){ctx.fillStyle=r.c;ctx.beginPath();ctx.roundRect?ctx.roundRect(r.x,r.ty-9,r.w,18,4):ctx.rect(r.x,r.ty-9,r.w,18);ctx.fill();ctx.fillStyle=r.fg;ctx.fillText(r.text,r.x+6,r.ty+.5)}
 }
 function paintBack(g,r,id){
   const {ctx,X,Y,W,H,sp,i0,i1,n}=g,R=r.R,xe=i=>i==null?W:X(i)+sp/2;
@@ -128,7 +140,7 @@ function paintFront(g,r,id){
 }
 /* arrows at every signal; the selected strategy also shows each result and the plan of its last trade */
 function paintTrades(g,r,id,k){
-  const {ctx,X,Y,W,sp,i0,i1,n}=g,sel=id===ST.sel,d=S.data,T=r.open?r.trades.concat(r.open):r.trades;let shown=0;
+  const {ctx,X,Y,W,sp,i0,i1,n}=g,sel=id===ST.sel,d=S.data,T=r.open?r.trades.concat(r.open):r.trades,plan=sel&&r.open&&r.open.ei<=i1?planTags(g,r.open):null;let shown=0;
   if(sel&&sp>1.5){ctx.setLineDash([2,3]);ctx.lineWidth=1.4;for(const t of T){if(t.xi==null||t.xi<i0||t.ei>i1)continue;ctx.strokeStyle=t.r>0?'rgba(31,194,139,.8)':'rgba(239,79,89,.8)';ctx.beginPath();ctx.moveTo(X(t.ei),Y(t.ep));ctx.lineTo(X(t.xi),Y(t.xp));ctx.stroke();ctx.beginPath();ctx.arc(X(t.xi),Y(t.xp),2.4,0,7);ctx.fillStyle=t.r>0?UP:DN;ctx.fill()}ctx.setLineDash([])}
   const arrow=(i,dir,hollow,text)=>{const y0=Y(dir>0?d[i].l:d[i].h);if(y0==null)return;const x=X(i),y=y0+dir*(9+k*13),s=clamp(sp*.55,3.6,6.4),c=dir>0?UP:DN;
     ctx.beginPath();ctx.moveTo(x,y-dir*s);ctx.lineTo(x-s,y+dir*s*.75);ctx.lineTo(x+s,y+dir*s*.75);ctx.closePath();
@@ -136,12 +148,7 @@ function paintTrades(g,r,id,k){
     g.used.push([x-s,y-s,x+s,y+s]);if(text)lab(g,text,x,y+dir*(s+8),c,'c')};
   for(let q=T.length-1;q>=0;q--){const t=T[q];if(t.si>i1)continue;if(t.si<i0)break;arrow(t.si,t.dir,false,sel&&sp>=5&&shown++<8?SIDE(t.dir):'')}
   if(r.forming&&r.forming.i<=i1)arrow(r.forming.i,r.forming.dir,true,SIDE(r.forming.dir)+'?');
-  if(!sel)return;
-  const t=r.open;if(!t||t.ei>i1)return;
-  const xa=X(t.ei),xr=W-6,row=(p,c,txt,fg,ds)=>{const y=Y(p);if(y==null)return;ctx.strokeStyle=c;ctx.lineWidth=1.3;ctx.setLineDash(ds||[]);ctx.beginPath();ctx.moveTo(xa,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(g,txt,xr-ctx.measureText(txt).width-26,y,c,fg)};
-  ctx.font='700 11px Inter,system-ui,sans-serif';
-  if(t.tp!=null)row(t.tp,UP,'Maqsad '+fmt(t.tp),'#04231a');
-  row(t.tsl!=null?t.tsl:t.sl,DN,'Stop '+fmt(t.tsl!=null?t.tsl:t.sl),'#2a0507');row(t.ep,'#e9ebf0',SIDE(t.dir)+' '+fmt(t.ep),'#0f1217',[2,3]);
+  if(plan)paintPlan(g,r.open,plan);
 }
 
 /* ---------- chips over the chart ---------- */

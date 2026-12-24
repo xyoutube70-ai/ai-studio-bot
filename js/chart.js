@@ -258,7 +258,7 @@ function legend(p){
 }
 function fitView(){
   const n=S.data.length,w=$('chart').clientWidth||600,bars=clamp(Math.round(w/7.5),50,220);
-  chart.timeScale().setVisibleLogicalRange({from:n-bars,to:n+5});
+  chart.timeScale().setVisibleLogicalRange({from:n-bars,to:n+Math.max(5,Math.ceil((w<700?56:92)*bars/w))}); /* room on the right for the plan of an open trade */
 }
 
 /* ---------- TradingView widget (markets without our own data feed) ---------- */

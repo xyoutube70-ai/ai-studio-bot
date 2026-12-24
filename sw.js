@@ -1,6 +1,6 @@
 /* Magnate FX service worker: the site and the app keep opening when the connection drops, and update themselves in the background.
    Prices (Hyperliquid, Binance, TradingView) always come from the network and are never stored. */
-const V='9';
+const V='10';
 const NAME='mfx-'+V,q='?v='+V;
 const SHELL=['./','./index.html','./trader/','./trader/index.html','./trader/manifest.webmanifest','./css/app.css'+q]
   .concat(['core','strategies','strategy-info','learn','worker','chart','strat-ui','trade','robots','agents','ui','app'].map(f=>'./js/'+f+'.js'+q),

@@ -35,7 +35,6 @@ button:disabled{cursor:default;opacity:.45}
 body.botmin{--bot:42px}
 #top{grid-area:top}#tools{grid-area:tools}#center{grid-area:center}#side{grid-area:side}#bottom{grid-area:bottom}
 #tabbar,#cbar{display:none}
-@media (max-width:1279px) and (min-width:1024px){:root{--side:304px}#srcTxt,.hb .lbl{display:none}}
 
 /* ---------- header ---------- */
 #top{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--p1);border-bottom:1px solid var(--ln)}
@@ -43,10 +42,12 @@ body.botmin{--bot:42px}
 .logo .mark{width:30px;height:30px}
 .logo .lt{font-weight:800;font-size:17px;letter-spacing:-.01em;white-space:nowrap}
 .logo .lt i{font-style:normal;color:var(--gold)}
-.symbtn{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:9px;background:var(--p2);border:1px solid var(--ln);flex:none;max-width:320px;transition:border-color .15s}
+.symbtn{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:9px;background:var(--p2);border:1px solid var(--ln);flex:0 1 auto;max-width:320px;transition:border-color .15s}
 .symbtn:hover{border-color:var(--ln2)}
-.symbtn .sb-l,.symbtn .sb-r{display:flex;flex-direction:column;line-height:1.15}
+.symbtn .sb-l,.symbtn .sb-r{display:flex;flex-direction:column;line-height:1.15;text-align:left}
+.symbtn .sb-r{flex:none}
 .symbtn .sb-l b{font-size:14px;font-weight:700;white-space:nowrap}
+.symbtn .sb-r .ab{font-style:normal}
 .symbtn .sb-l small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .symbtn .sb-r{align-items:flex-end}
 .symbtn .sb-r b{font-size:14px;font-weight:700}
@@ -61,6 +62,7 @@ body.botmin{--bot:42px}
 .hb:hover{background:var(--p2);color:var(--ink)}
 .hb.on{color:var(--gold)}
 .live{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute);white-space:nowrap;margin-right:4px}
+#srcTxt{overflow:hidden;text-overflow:ellipsis}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
 .dot.live{background:var(--up);box-shadow:0 0 0 3px rgba(31,194,139,.18)}
 .dot.stale{background:var(--gold)}.dot.err{background:var(--dn)}
@@ -218,6 +220,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold);margin:0}
 .lr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--ln);font-size:13px}
 .lr span{color:var(--mute)}
 .lr b{font-weight:700}
+/* a number keeps its width; the words beside it give way */
+.lr b,.cncl button b,.kv b,.msum b,.sstat b{flex:none;white-space:nowrap}
 .lr.now{background:var(--p3);margin:0 -8px;padding:7px 8px;border-radius:6px;border-bottom:0}
 .rr{font-size:12px;color:var(--mute);margin:8px 0 0}
 .abtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
@@ -492,6 +496,7 @@ dialog::backdrop{background:rgba(5,6,9,.66);backdrop-filter:blur(2px)}
 .soon{font-size:11px;font-weight:800;color:var(--blue);background:rgba(77,141,255,.14);border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:1px}
 .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .steps li{display:flex;gap:10px;align-items:baseline;color:var(--ink2)}
+.steps li>span:last-child{flex:1}
 .sn{width:24px;height:24px;border-radius:50%;background:var(--goldbg);color:var(--gold);display:inline-grid;place-items:center;font-size:12px;font-weight:800;flex:none}
 
 /* toasts */
@@ -501,6 +506,30 @@ dialog::backdrop{background:rgba(5,6,9,.66);backdrop-filter:blur(2px)}
 .toast.err{color:#ffb0b5}
 @keyframes ti{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
+/* ---------- narrower desktops and iPad on its side: the header gives up words before it gives up buttons ---------- */
+#side .tabs [role=tab]{flex:1 0 auto;justify-content:center;padding:0 5px}
+@media (max-width:1499px){[data-app=trader] #srcTxt{display:none}}
+@media (max-width:1439px){.install span{display:none}}
+@media (max-width:1365px){#srcTxt,.hb .lbl{display:none}}
+@media (max-width:1279px) and (min-width:1024px){
+  :root{--side:304px}
+  #top{gap:6px}
+  #top .tf{min-width:32px;padding:0 6px}
+  #side .tabs [role=tab]{font-size:12.5px;padding:0 3px}
+  .abtns .btn{padding:0 3px;font-size:12px;gap:5px}
+  .abtns .btn .ic{width:16px;height:16px}
+  .ah{gap:9px}
+  .pill{font-size:11px;padding:4px 7px}
+}
+@media (max-width:1199px) and (min-width:1024px){.symbtn>.ic{display:none}}
+@media (max-width:1159px) and (min-width:1024px){
+  [data-app=trader] .logo .lt{display:none}
+  [data-app=trader] .logo{margin-right:0}
+  .rk th:nth-child(3),.rk td:nth-child(3),.rk th:nth-child(5),.rk td:nth-child(5){display:none}
+  .tsw{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1079px) and (min-width:1024px){#liveBadge{display:none}}
+
 /* ---------- phone + iPad portrait ---------- */
 @media (max-width:1023px){
   :root{--top:52px}
@@ -509,12 +538,17 @@ dialog::backdrop{background:rgba(5,6,9,.66);backdrop-filter:blur(2px)}
     grid-template-areas:"top" "main" "tabbar"}
   .dk{display:none!important}
   #top{padding:var(--st) 10px 0;gap:8px}
-  .logo .lt{display:none}
+  .logo .lt{font-size:15px}
+  [data-app=trader] .logo .lt{display:none}
   .logo{margin-right:0}
+  .symbtn .sb-r .ab{display:none}
+  .symbtn .sb-l{flex:1}
+  #cbar .stb span{display:none}
   .grow{display:none}
   .symbtn{flex:1;max-width:none;height:40px;justify-content:space-between}
   .symbtn .sb-r b,.symbtn .sb-r small{white-space:nowrap}
-  .acct{padding:0 10px 0 7px}
+  .acct{padding:0 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  .acct .demo{background:none;color:var(--gold);padding:0;font-size:10px;line-height:1.3}
   .acct-v small{display:none}
   .install span,.hb.app span{display:none}
   #center,#side,#bottom{grid-area:main;display:none}
@@ -530,8 +564,10 @@ dialog::backdrop{background:rgba(5,6,9,.66);backdrop-filter:blur(2px)}
   body.tools-open #tools{display:flex}
   body.tools-open #center{position:relative}
   #center{position:relative}
-  #otb{bottom:36px;left:calc(50% - 28px)}
-  .ob{min-width:104px}
+  /* the order bar gets its own row under the chart, so it never hides candles */
+  [data-app=trader] #chart{bottom:60px}
+  #otb{left:8px;right:8px;bottom:8px;transform:none;box-shadow:none;background:var(--p1)}
+  .ob{flex:1}
   .legend{font-size:11.5px}
   #over{right:66px}
   .legend .lg3,.legend .lg2 span:last-child{display:none}
@@ -574,11 +610,20 @@ dialog::backdrop{background:rgba(5,6,9,.66);backdrop-filter:blur(2px)}
   dialog.dlg.wide{height:88vh}
   #toasts{bottom:auto;top:calc(var(--top) + var(--st) + 60px)}
 }
+@media (min-width:600px) and (max-width:1023px){[data-app=trader] .logo .lt{display:inline}.logo .lt{font-size:17px}.symbtn .sb-r .ab,#cbar .stb span{display:inline}#cbar .stb{padding:0 14px}}
 @media (max-width:420px){
-  #otb .obv input{width:50px}
+  .irow{flex-wrap:wrap}
+  .irow .in{flex:1 0 calc(100% - 64px)}
+  .irow .pp{order:3;width:100%;padding-bottom:6px}
+  .irow .pp input{flex:1;width:auto}
+  .msum{gap:6px 10px;font-size:12.5px}
+  #otb .obv input{width:54px}
   .symbtn{gap:8px;padding:0 10px}
   .symbtn .sb-l small{max-width:84px}
   .symbtn>.ic{display:none}
-  .acct .demo{display:none}
   .ob{min-width:92px;padding:6px 10px}
+}
+@media (max-width:374px){
+  .symbtn .sb-l b,.symbtn .sb-r b{font-size:13px}
+  .acct-v b{font-size:12.5px}
 }

@@ -162,7 +162,7 @@ function setView(v){
 }
 
 /* ---------- header + status ---------- */
-function setSrc(state,txt){$('srcDot').className='dot'+(state?' '+state:'');$('srcTxt').textContent=txt||''}
+function setSrc(state,txt){$('srcDot').className='dot'+(state?' '+state:'');$('srcTxt').textContent=txt||'';$('liveBadge').title=txt||''}
 function showLoading(on,txt,err){$('loading').hidden=!on;$('loadTxt').textContent=txt||'Bozor maʼlumoti yuklanmoqda…';$('retry').hidden=!err}
 function renderQuoteHead(){
   const m=S.m;if(!m)return;
@@ -173,7 +173,7 @@ function renderQuoteHead(){
   if(last==null){$('hPx').textContent='—';c.textContent='';return}
   const base=f&&f.prev?f.prev:null,ch=base?last-base:null;
   $('hPx').textContent=fmt(last);
-  c.textContent=ch!=null?sfmt(ch)+' ('+pct(ch/base*100)+')':'';c.className='num '+(ch==null?'mute':ch>=0?'up':'dn');
+  c.innerHTML=ch!=null?'<i class="ab">'+sfmt(ch)+' · </i>'+pct(ch/base*100):'';c.className='num '+(ch==null?'mute':ch>=0?'up':'dn');
   document.title=APP_NAME+' · '+m.sym+' '+fmt(last);
 }
 function buildTFs(){

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uz" data-app="trader" data-base="../" data-v="9">
+<html lang="uz" data-app="trader" data-base="../" data-v="10">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="../css/app.css?v=9">
+<link rel="stylesheet" href="../css/app.css?v=10">
 </head>
 <body data-view="chart">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -104,7 +104,7 @@
   <main id="center">
     <div id="cbar">
       <div class="tfs" data-tfs role="group" aria-label="Taymfreym"></div>
-      <button class="hb stb" type="button" data-open="stDlg" aria-label="Strategiyalar"><svg class="ic"><use href="#i-strat"/></svg></button>
+      <button class="hb stb" type="button" data-open="stDlg" aria-label="Strategiyalar"><svg class="ic"><use href="#i-strat"/></svg><span>Strategiyalar</span></button>
       <button class="hb" type="button" data-open="indDlg" aria-label="Indikatorlar"><svg class="ic"><use href="#i-ind"/></svg></button>
       <button class="hb" type="button" data-open="typeDlg" aria-label="Grafik turi"><svg class="ic"><use data-typeic href="#i-candles"/></svg></button>
       <button class="hb" type="button" id="toolsBtn" aria-label="Chizish asboblari" aria-expanded="false"><svg class="ic"><use href="#i-pen"/></svg></button>
@@ -224,9 +224,9 @@
   <div class="db">
     <p class="lead">Magnate Trader telefoningiz ekranida oddiy ilova kabi, toʻliq ekranda ochiladi.</p>
     <ol class="steps">
-      <li><span class="sn">1</span>Safari pastidagi <b>Ulashish</b> tugmasini bosing <svg class="ic sm inl" aria-hidden="true"><use href="#i-share"/></svg></li>
-      <li><span class="sn">2</span><b>«Ekranga qoʻshish»</b> (Add to Home Screen) ni tanlang</li>
-      <li><span class="sn">3</span>Yuqoridagi <b>Qoʻshish</b> (Add) ni bosing</li>
+      <li><span class="sn">1</span><span>Safarida <b>Ulashish</b> <svg class="ic sm inl" aria-hidden="true"><use href="#i-share"/></svg> tugmasini bosing. Koʻrinmasa, avval <b>•••</b> ni bosing</span></li>
+      <li><span class="sn">2</span><span><b>«Ekranga qoʻshish»</b> (Add to Home Screen) ni tanlang</span></li>
+      <li><span class="sn">3</span><span>Yuqoridagi <b>Qoʻshish</b> (Add) ni bosing</span></li>
     </ol>
   </div>
 </dialog>
@@ -234,16 +234,16 @@
   <div class="dh"><h2 id="cfT">Tasdiqlash</h2><button class="x" type="button" data-close aria-label="Yopish"><svg class="ic"><use href="#i-x"/></svg></button></div>
   <div class="db"><p id="cfMsg" class="lead"></p><div class="dbtns"><button class="btn ghost" type="button" data-close>Bekor qilish</button><button class="btn red" type="button" id="cfOk">Ha</button></div></div>
 </dialog>
-<script defer src="../vendor/lightweight-charts-5.3.0.js?v=9"></script>
-<script defer src="../js/core.js?v=9"></script>
-<script defer src="../js/strategies.js?v=9"></script>
-<script defer src="../js/strategy-info.js?v=9"></script>
-<script defer src="../js/chart.js?v=9"></script>
-<script defer src="../js/strat-ui.js?v=9"></script>
-<script defer src="../js/trade.js?v=9"></script>
-<script defer src="../js/robots.js?v=9"></script>
-<script defer src="../js/agents.js?v=9"></script>
-<script defer src="../js/ui.js?v=9"></script>
-<script defer src="../js/app.js?v=9"></script>
+<script defer src="../vendor/lightweight-charts-5.3.0.js?v=10"></script>
+<script defer src="../js/core.js?v=10"></script>
+<script defer src="../js/strategies.js?v=10"></script>
+<script defer src="../js/strategy-info.js?v=10"></script>
+<script defer src="../js/chart.js?v=10"></script>
+<script defer src="../js/strat-ui.js?v=10"></script>
+<script defer src="../js/trade.js?v=10"></script>
+<script defer src="../js/robots.js?v=10"></script>
+<script defer src="../js/agents.js?v=10"></script>
+<script defer src="../js/ui.js?v=10"></script>
+<script defer src="../js/app.js?v=10"></script>
 </body>
 </html>
