@@ -1,0 +1,300 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PS2';src:url(./p.ttf)}
+body{margin:0;background:#000}
+#out{display:block}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+const TL = await (await fetch('./timeline.json')).json();
+await document.fonts.load('44px PS2');
+const W=1080,H=1920,RW=360,RH=640;
+const out=document.getElementById('out'), g=out.getContext('2d');
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setSize(RW,RH,false); renderer.setPixelRatio(1);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(32,RW/RH,0.1,100);
+scene.add(new THREE.HemisphereLight(0xdfe8ff,0x223055,1.6));
+const dl=new THREE.DirectionalLight(0xffffff,2.2); dl.position.set(4,6,6); scene.add(dl);
+const rim=new THREE.DirectionalLight(0xff9a50,1.2); rim.position.set(-5,2,-4); scene.add(rim);
+
+const grad=new THREE.DataTexture(new Uint8Array([70,150,255]),3,1,THREE.RedFormat); grad.minFilter=grad.magFilter=THREE.NearestFilter; grad.needsUpdate=true;
+const mat=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o});
+const pen=new THREE.Group(); scene.add(pen); const M=new THREE.Group(); M.position.set(0,0.15,0); pen.add(M);
+const parts=[];
+function part(name,obj,ay,ey,ex,ez=0){obj.userData={name,ay,ey,ex,ax:0,ez,b:obj.position.clone()}; M.add(obj); parts.push(obj); return obj;}
+// ===== MODEL START: build the object's parts here (one part() per piece, in assembly order) =====
+// Hand air pump (floor style), standing upright (y up). Barrel inner radius 0.5 from y=0.95 to y=7.0.
+// PUSH: the rubber cup seal flares tight against the wall, the trapped air is squeezed, pushes the check valve open and goes down the hose.
+// PULL: the check valve snaps shut (tire air can't come back), the soft cup folds in and fresh air slips past it into the barrel.
+const box=(w,h,d,m,x=0,y=0,z=0,par)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const noOl=o=>{o.userData.noOl=true; return o;};
+const shellMats=[]; const tm=(c,op,o={})=>{const m=mat(c,{transparent:true,opacity:op,depthWrite:false,side:THREE.DoubleSide,...o}); m.userData.op=op; shellMats.push(m); return m;};
+const cylY=(r1,r2,h,seg,m,x,y,z,par,open)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,!!open),m); o.position.set(x,y,z); if(par) par.add(o); return o;};
+const lathe=(P,seg,m,par)=>{const o=new THREE.Mesh(new THREE.LatheGeometry(P.map(([r,y])=>new THREE.Vector2(r,y)),seg),m); if(par) par.add(o); return o;};
+const SC=0.58; M.scale.setScalar(SC); M.position.y=0.15-6.1*SC;
+const TRAVEL=4.3, PST0=6.4, VY=1.5;   // piston stroke, piston rest height, check-valve seat height
+const STEEL=mat(0xdfe6f0), STEEL2=mat(0x9aa6b8), SLATE=mat(0x4a557a), SLATE2=mat(0x3a4466);
+class Helix extends THREE.Curve{constructor(r,y0,y1,n){super(); this.r=r; this.y0=y0; this.y1=y1; this.n=n;} getPoint(t){const a=t*Math.PI*2*this.n; return new THREE.Vector3(Math.cos(a)*this.r,this.y0+(this.y1-this.y0)*t,Math.sin(a)*this.r);}}
+// 1 barrel: silver tube, dome base with two foot pedals, pressure gauge, hose clip, decal bands
+const barG=new THREE.Group(); let NEEDLE;
+const gTex=(()=>{const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+  x.fillStyle='#F6F1E4'; x.fillRect(0,0,256,256); x.translate(128,128);
+  for(let i=0;i<=40;i++){const a=-2.3+i*4.6/40; x.save(); x.rotate(a); x.fillStyle=i>30?'#E0463C':'#1b2030'; i%5?x.fillRect(-1.5,-112,3,12):x.fillRect(-3,-114,6,22); x.restore();}
+  x.font='16px PS2'; x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='#1b2030';
+  [0,40,80,120,160].forEach((v,k)=>{const a=-2.3+k*4.6/4; x.fillText(String(v),Math.sin(a)*74,-Math.cos(a)*74);});
+  x.font='18px PS2'; x.fillStyle='#FF8A3D'; x.fillText('PSI',0,52);
+  const t=new THREE.CanvasTexture(c); t.magFilter=THREE.NearestFilter; t.colorSpace=THREE.SRGBColorSpace; return t;})();
+{const bm=tm(0xd0d9e6,0.97), bm2=tm(0xffd23f,0.97), dm=tm(0x56628c,0.98);
+ cylY(0.56,0.56,6.05,24,bm,0,0.95+3.025,0,barG,true);
+ [5.9,6.15].forEach(y=>noOl(cylY(0.575,0.575,0.12,24,bm2,0,y,0,barG,true)));
+ noOl(cylY(0.575,0.575,0.5,24,tm(0x3d8aff,0.97),0,3.6,0,barG,true));
+ lathe([[0.001,0.24],[0.9,0.24],[0.86,0.55],[0.66,0.95],[0.001,0.95]],22,dm,barG);   // base dome
+ const ft=box(3.5,0.22,1.05,SLATE2,0,0.12,0,barG);                                   // foot plate
+ [-1,1].forEach(s=>{for(let k=0;k<4;k++) box(0.08,0.06,0.9,mat(0xffd23f),s*(1.1+k*0.18),0.26,0,barG);});
+ const port=cylY(0.14,0.14,0.4,10,STEEL2,0.95,0.55,0,barG); port.rotation.z=Math.PI/2;   // hose port
+ const clip=box(0.5,0.22,0.22,SLATE,0.75,5.3,0.15,barG);                                 // hose clip
+ const GA=new THREE.Group(); GA.position.set(0,0.72,1.0); GA.rotation.x=-0.35; barG.add(GA);
+ const bez=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,0.22,24),STEEL); bez.rotation.x=Math.PI/2; GA.add(bez);
+ const face=noOl(new THREE.Mesh(new THREE.CircleGeometry(0.54,28),new THREE.MeshBasicMaterial({map:gTex}))); face.position.z=0.115; GA.add(face);
+ NEEDLE=new THREE.Group(); NEEDLE.position.z=0.14; GA.add(NEEDLE); noOl(box(0.05,0.46,0.02,mat(0xe0463c),0,0.2,0,NEEDLE)); noOl(cylY(0.06,0.06,0.04,8,mat(0x1b2030),0,0,0,NEEDLE)).rotation.x=Math.PI/2;
+ const gl=noOl(new THREE.Mesh(new THREE.CircleGeometry(0.56,24),new THREE.MeshBasicMaterial({color:0xbfe6ff,transparent:true,opacity:0.12,depthWrite:false}))); gl.position.z=0.17; GA.add(gl);}
+part('BARREL + GAUGE',barG,0,0,-2.7,0.2);
+// 2 check valve: steel seat washer, blue rubber poppet disc, little spring holding it shut
+const valG=new THREE.Group(); const POP=new THREE.Group(); let SPR;
+{lathe([[0.2,VY-0.05],[0.5,VY-0.05],[0.5,VY+0.07],[0.2,VY+0.07]],20,STEEL,valG);
+ POP.position.y=VY-0.1; valG.add(POP); cylY(0.32,0.28,0.09,18,mat(0x3d8aff),0,0,0,POP); cylY(0.05,0.05,0.5,6,STEEL2,0,-0.25,0,POP);
+ SPR=noOl(new THREE.Mesh(new THREE.TubeGeometry(new Helix(0.17,0,1,5),120,0.025,4),mat(0xffd23f))); SPR.position.y=1.0; valG.add(SPR);
+ cylY(0.24,0.24,0.06,14,STEEL2,0,0.98,0,valG);}
+part('CHECK VALVE',valG,0,-0.9,1.3,0.6);
+// 3 hose + nozzle head with yellow lock lever
+const HP=[[0.95,0.55,0],[1.45,0.48,0.12],[1.85,1.2,0.22],[1.95,3.0,0.24],[1.7,4.6,0.2],[1.28,5.25,0.15]].map(a=>new THREE.Vector3(...a));
+const HOSE=new THREE.CatmullRomCurve3(HP);
+const hoseG=new THREE.Group(); let HOSEOL;
+{hoseG.add(noOl(new THREE.Mesh(new THREE.TubeGeometry(HOSE,64,0.13,7),tm(0x3a4466,0.98))));
+ HOSEOL=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:true,depthWrite:false}); const ho=noOl(new THREE.Mesh(new THREE.TubeGeometry(HOSE,64,0.19,7),HOSEOL)); ho.renderOrder=-1; hoseG.add(ho);
+ const hd=new THREE.Group(); hd.position.set(1.28,5.45,0.15); hoseG.add(hd);
+ box(0.46,0.62,0.4,SLATE,0,0.12,0,hd); cylY(0.15,0.17,0.3,10,STEEL2,0,0.55,0,hd);
+ const lv=box(0.12,0.62,0.14,mat(0xffd23f),0.3,0.22,0,hd); lv.rotation.z=-0.25;}
+part('HOSE',hoseG,0,0.2,2.5,0.3);
+// 4 piston + rubber CUP SEAL (orange, the secret): lip points down, flares tight on a push, folds in on a pull
+const pstG=new THREE.Group(); const PST=new THREE.Group(); pstG.add(PST); const CUP=new THREE.Group();
+{PST.position.y=PST0; cylY(0.44,0.44,0.14,20,STEEL,0,0.05,0,PST); cylY(0.18,0.18,0.12,10,STEEL2,0,0.18,0,PST);
+ PST.add(CUP); lathe([[0.18,0.0],[0.3,-0.02],[0.495,-0.36],[0.495,-0.46],[0.43,-0.46],[0.26,-0.12],[0.16,-0.1]],22,mat(0xff8a3d),CUP);
+ const lip=noOl(new THREE.Mesh(new THREE.TorusGeometry(0.47,0.035,4,22),mat(0xc85a1c))); lip.rotation.x=Math.PI/2; lip.position.y=-0.44; CUP.add(lip);
+ cylY(0.12,0.16,0.14,10,STEEL2,0,-0.12,0,PST);}
+part('CUP SEAL',pstG,0,-1.6,0.9,0.7);
+// 5 steel rod + top cap (rod slides through the cap; the cap has a vent ring for air to get in)
+const rodG=new THREE.Group(); const ROD=new THREE.Group(); rodG.add(ROD); const RODL=5.6;
+{cylY(0.075,0.075,RODL,10,STEEL,0,PST0+0.2+RODL/2,0,ROD);
+ lathe([[0.1,7.0],[0.6,7.0],[0.62,7.28],[0.46,7.42],[0.1,7.42]],22,SLATE,rodG);
+ for(let k=0;k<6;k++){const a=k*Math.PI/3+0.3; noOl(box(0.08,0.04,0.08,mat(0x1b2030),Math.cos(a)*0.3,7.43,Math.sin(a)*0.3,rodG));}}
+part('ROD + CAP',rodG,0,-1.0,-0.6,0.7);
+// 6 T-handle: chrome hub, cross bar, rubber grips with ribs, yellow end caps
+const hndG=new THREE.Group(); const HND=new THREE.Group(); hndG.add(HND); const HY=PST0+0.2+RODL;
+{box(0.56,0.42,0.42,STEEL,0,HY,0,HND); const bar=cylY(0.1,0.1,2.7,10,STEEL2,0,HY,0,HND); bar.rotation.z=Math.PI/2;
+ [-1,1].forEach(s=>{const gp=cylY(0.2,0.2,0.92,12,mat(0x2e3654),s*0.86,HY,0,HND); gp.rotation.z=Math.PI/2;
+   for(let k=0;k<4;k++){const r=noOl(new THREE.Mesh(new THREE.TorusGeometry(0.2,0.03,4,12),mat(0x56628c))); r.rotation.y=Math.PI/2; r.position.set(s*(0.52+k*0.22),HY,0); HND.add(r);}
+   const ec=cylY(0.22,0.22,0.1,12,mat(0xffd23f),s*1.36,HY,0,HND); ec.rotation.z=Math.PI/2;});}
+part('HANDLE',hndG,0,-0.5,0.6,0.7);
+// air: pixel blocks inside the chamber, streaming down through the valve and the hose, and slipping in past the cup
+const AIRM=[mat(0xbfefff),mat(0xffffff),mat(0x7fd8ff)];
+const ACH=[],AST=[],AIN=[];
+const rnd=i=>{const h=Math.sin(i*12.9898+4.1)*43758.5453; return h-Math.floor(h);};
+for(let i=0;i<34;i++){const o=noOl(box(0.13,0.13,0.13,AIRM[i%3])); o.visible=false; M.add(o); ACH.push(o);}
+for(let i=0;i<22;i++){const o=noOl(box(0.13,0.13,0.13,AIRM[i%3])); o.visible=false; M.add(o); AST.push(o);}
+for(let i=0;i<16;i++){const o=noOl(box(0.11,0.11,0.11,AIRM[i%3])); o.visible=false; M.add(o); AIN.push(o);}
+const APATH=new THREE.CatmullRomCurve3([new THREE.Vector3(0,VY,0),new THREE.Vector3(0,0.9,0),new THREE.Vector3(0.45,0.58,0),...HP,new THREE.Vector3(1.28,5.9,0.15)]);
+// ink outlines (inverted hull, constant thickness)
+const olShell=[];
+{const todo=[]; parts.forEach(p=>p.traverse(o=>{if(o.isMesh&&!o.userData.noOl&&!o.userData.ol)todo.push(o);}));
+ todo.forEach(o=>{const mm=Array.isArray(o.material)?o.material[0]:o.material; const tr=mm.transparent; const m=new THREE.MeshBasicMaterial({color:0x070b18,side:THREE.BackSide,transparent:tr}); if(tr&&shellMats.includes(mm)){m.depthWrite=false; m.userData.op=0.55; olShell.push(m);} else if(tr){m.opacity=0.6;}
+  const h=new THREE.Mesh(o.geometry,m); o.geometry.computeBoundingBox(); const sz=new THREE.Vector3(); o.geometry.boundingBox.getSize(sz);
+  const th=0.035/SC*0.62; const cx=new THREE.Vector3(); o.geometry.boundingBox.getCenter(cx);
+  h.scale.set((sz.x+2*th)/Math.max(sz.x,1e-3),(sz.y+2*th)/Math.max(sz.y,1e-3),(sz.z+2*th)/Math.max(sz.z,1e-3)); h.position.copy(cx).sub(cx.clone().multiply(h.scale));
+  if(tr&&shellMats.includes(mm)) h.renderOrder=-1;
+  h.userData.ol=true; o.add(h);});}
+// ===== MODEL END =====
+// flash rings for snaps
+const ringM=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,side:THREE.DoubleSide});
+const ring=new THREE.Mesh(new THREE.RingGeometry(0.9,1.0,28),ringM); M.add(ring);
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>1-Math.pow(1-cl(x),3);
+const back=x=>{x=cl(x);const c1=2.2,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const io=x=>{x=cl(x);return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+
+
+const CAM={D0:26,D1:29,D2:25,F0:0.35,F1:0.1,F2:0.3};
+// OBJECT-SPECIFIC: pump state at time t. s = handle pushed 0..1. clicks = [push, pull, push, pull]
+// mode: 0 ready (handle up), 1 pushing (valve open), 2 pulling (valve shut, air in past the cup), 3 held down
+function pumpAt(t){
+  const C=TL.clicks, D=[[0.45,0.5],[1.6,1.8]];
+  let s=0,mode=0,pushP=0,pullP=0,pushes=0,lastPull=-9,lastPush=-9;
+  for(let k=0;k<2;k++){const p=C[2*k], q=C[2*k+1], [dp,dq]=D[k];
+    if(t>=p){s=io((t-p)/dp); pushP=cl((t-p)/dp); pushes+=io((t-p)/dp); lastPush=p; mode=t<p+dp+0.05?1:3;}
+    if(t>=q){s=1-io((t-q)/dq); pullP=cl((t-q)/dq); lastPull=q; mode=t<q+dq+0.05?2:0;}}
+  const pr=0.22+0.17*pushes;
+  return {s,mode,pr,lastPull,lastPush};
+}
+// ===== MOTION: sceneAt() moves parts. Object-specific mechanism motion (clicks) is marked OBJECT-SPECIFIC =====
+const RC=[[0,3.6,0.9,3.4],[0,VY,0.6,0.75],[1.7,3.0,0.5,1.7],[0,PST0-0.1,0.6,0.8],[0,7.6,0.6,1.3],[0,PST0+5.8,0.5,1.6]];
+let VOPEN=0,FOLD=0;
+function sceneAt(t){
+  const [e0,e1]=TL.explode; const ex=ease((t-e0)/(e1-e0));
+  const [c0,c1]=TL.cutaway; const cut=cl((t-c0)/0.4)*cl((c1-t)/0.4); const inCut=cl((t-c0)/0.6)*cl((c1-t)/0.6);
+  const R=pumpAt(t);
+  let activePart=-1,snapAge=99,snapIdx=-1;
+  parts.forEach((p,i)=>{
+    const u=p.userData, sn=TL.snaps[i];
+    let k;
+    if(t<e0) k=0; else if(t<sn-0.7) k=ex; else k=1-back((t-(sn-0.7))/0.7);
+    if(t>=sn-0.7 && t<sn+0.5) activePart=i;
+    if(t>=sn&&t-sn<snapAge){snapAge=t-sn; snapIdx=i;}
+    p.position.set(u.b.x+lerp(u.ax,u.ex,k),u.b.y+lerp(u.ay,u.ey,k),u.b.z+lerp(0,u.ez,k));
+    p.rotation.set(0,k*0.3*Math.sin(t*0.9+i*1.7),k*(i>=3?0.02:0.07)*Math.sin(t*1.1+i*1.7));
+  });
+  // OBJECT-SPECIFIC: handle + rod + piston slide down/up; cup seal flares (push) or folds (pull); check valve opens on a push, snaps shut on a pull
+  const dy=-R.s*TRAVEL; PST.position.y=PST0+dy; ROD.position.y=dy; HND.position.y=dy;
+  const pushEnd=R.lastPush+(R.lastPush>20?1.6:0.45);
+  VOPEN=R.mode===1?cl((R.s-0.12)/0.1):(R.mode===3?1-cl((t-pushEnd)/0.15):0);
+  POP.position.y=VY-0.1-0.16*VOPEN; SPR.scale.y=1-0.3*VOPEN;
+  FOLD=R.mode===2?cl((t-R.lastPull)/0.12):0; const spread=R.mode===1?1:0;
+  CUP.scale.set(1-0.2*FOLD+0.015*spread,1+0.12*FOLD,1-0.2*FOLD+0.015*spread);
+  NEEDLE.rotation.z=2.3-4.6*Math.min(0.95,R.pr);
+  // air blocks (only shown in the see-through cutaway)
+  const bot=VY+0.15, top=PST.position.y-0.5, showAir=cut>0.3;
+  ACH.forEach((o,i)=>{const f=rnd(i), a=rnd(i+50)*Math.PI*2, r=Math.sqrt(rnd(i+90))*0.38; o.visible=showAir&&top-bot>0.1;
+    const jit=R.mode===1?0.03*Math.sin(t*30+i):0; o.position.set(Math.cos(a)*r+jit,bot+f*Math.max(0.05,top-bot-0.08)+0.04,Math.sin(a)*r);});
+  AST.forEach((o,i)=>{const u=(t*0.9+i/AST.length)%1; const on=showAir&&VOPEN>0.5&&R.mode===1; o.visible=on; if(on) o.position.copy(APATH.getPointAt(u));});
+  AIN.forEach((o,i)=>{const on=showAir&&R.mode===2&&FOLD>0.5; o.visible=on; if(!on) return; const u=(t*1.2+i/AIN.length)%1, a=i*2.4;
+    const y0=7.9, y1=7.0, y2=PST.position.y-0.2, y3=PST.position.y-1.0; let y,r;
+    if(u<0.25){y=lerp(y0,y1,u/0.25); r=lerp(0.25,0.44,u/0.25);} else if(u<0.75){y=lerp(y1,y2,(u-0.25)/0.5); r=0.45;} else {y=lerp(y2,y3,(u-0.75)/0.25); r=lerp(0.45,0.2,(u-0.75)/0.25);}
+    o.position.set(Math.cos(a)*r,y,Math.sin(a)*r);});
+  LIGHT=R.mode===1?0.8*(1-R.s*0.5):(R.mode===2?0.25:0);
+  // ring flash
+  if(snapAge<0.45){ring.visible=true; const Q=RC[snapIdx], s2=Q[3]*(1+snapAge*0.8); ring.scale.set(s2,s2,s2); const pp=parts[snapIdx].position, b=parts[snapIdx].userData.b; ring.position.set(pp.x-b.x+Q[0],pp.y-b.y+Q[1],pp.z-b.z+Q[2]); ringM.opacity=1-snapAge/0.45;} else ring.visible=false;
+  // cutaway transparency (barrel, base dome and hose go see-through)
+  shellMats.forEach(m=>{m.opacity=m.userData.op*(1-cut*0.84);}); olShell.forEach(m=>m.opacity=m.userData.op*(1-cut*0.7)); HOSEOL.opacity=1-cut*0.75;
+  // highlight
+  parts.forEach((p,i)=>p.traverse(o=>{if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.emissive){m.emissive.setHex(0xffffff);m.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}});}));
+  // camera
+  const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
+  pen.rotation.set(lerp(0.1,0.06,inCut), lerp(lerp(-0.45+0.12*Math.sin(t*0.6),-0.2,exCam),-0.3,inCut), 0);
+  const D=lerp(lerp(CAM.D0,CAM.D1,exCam),CAM.D2,inCut);
+  const focusY=lerp(CAM.F0,CAM.F1,exCam)*(1-inCut)+CAM.F2*inCut, shift=0.05*D, cx=0;
+  cam.position.set(cx,focusY-shift+D*0.04,D); cam.lookAt(cx,focusY-shift,0);
+  return {activePart,R,cut};
+}
+
+// ---- 2D layer
+const BG='#121A33';
+function words(t){
+  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
+  for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
+  const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
+  return chunks[ci];
+}
+const KEY=/^(pump|tire|air|apart|barrel|gauge|check|valve|hose|secret|rubber|cup|seal|piston|rod|handle|push|pull|squeezes|spreads|shuts|folds|fresh|comments|next)/i;
+function txt(s,x,y,size,color,align='center'){
+  g.font=`${size}px PS2`; g.textAlign=align; g.textBaseline='middle';
+  g.lineJoin='round'; g.lineWidth=size*0.32; g.strokeStyle='#070b18'; g.strokeText(s,x,y);
+  g.fillStyle=color; g.fillText(s,x,y);
+}
+function caption(ws){
+  if(!ws) return; const size=50; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width; const widths=ws.map(w=>g.measureText(w.toUpperCase()).width);
+  let total=widths.reduce((a,b)=>a+b,0)+sp*(ws.length-1);
+  const lines=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
+  lines.push(cur);
+  lines.forEach((ln,li)=>{
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
+  });
+}
+const GEAR=[]; {const n=11;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const dx=x+.5-5.5,dy=y+.5-5.5,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx);if((r<=3.6||(Math.cos(a*8)>0.35&&r<=5))&&r>=1.5)GEAR.push([x,y]);}}
+function hud(t,st){
+  // top bar
+  g.fillStyle='rgba(7,11,24,0.85)'; g.fillRect(0,0,W,170);
+  GEAR.forEach(([x,y])=>{g.fillStyle='#FF8A3D';g.fillRect(48+x*7,48+y*7,7,7);});
+  txt('HOW IT',150,90,30,'#FFFFFF','left'); txt('CLICKS',345,90,30,'#FF8A3D','left');
+  const pn=Math.max(0,TL.snaps.filter(s=>t>=s-0.7).length);
+  g.fillStyle='#FFD23F'; g.fillRect(800,62,232,56); g.font='22px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(`PART ${pn}/${parts.length}`,916,92);
+  // progress blocks
+  const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
+  // episode tag
+  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  // part label
+  if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+  // cutaway tag
+  // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN, DOOR: LATCHED/OPEN)
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ const m=st.R.mode; const S=[['HANDLE UP · READY','#AAB5DD'],['PUSH · VALVE OPEN','#3DF58A'],['PULL · VALVE SHUT','#FF8A3D'],['AIR SENT TO THE TIRE','#FFD23F']];
+    txt(S[m][0],W/2,1395,34,S[m][1]); }
+  txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
+}
+function endcard(t){
+  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
+  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
+  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
+  const pulse=1+0.04*Math.sin(t*8);
+  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
+  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
+  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
+  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+}
+function bg(){
+  const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
+  const rg=g.createRadialGradient(W/2,760,40,W/2,760,620); rg.addColorStop(0,`rgba(255,${138+70*LIGHT|0},${61+40*LIGHT|0},${0.20+0.22*LIGHT})`); rg.addColorStop(0.5,`rgba(255,138,61,${0.06+0.08*LIGHT})`); rg.addColorStop(1,'rgba(255,138,61,0)'); g.fillStyle=rg; g.fillRect(0,0,W,H);
+  g.fillStyle='rgba(120,150,255,0.07)'; for(let x=0;x<W;x+=60) g.fillRect(x,240,2,H-240); for(let y=240;y<H;y+=60) g.fillRect(0,y,W,2);
+  g.fillStyle='rgba(120,150,255,0.13)'; for(let x=0;x<W;x+=240) g.fillRect(x,240,3,H-240); for(let y=240;y<H;y+=240) g.fillRect(0,y,W,3);
+  // blueprint dimension marks
+  g.fillStyle='rgba(170,181,221,0.35)'; g.fillRect(90,330,4,820); for(let y=330;y<=1150;y+=41) g.fillRect(90,y,y%164<41?22:12,3);
+  g.font='18px PS2'; g.fillStyle='rgba(170,181,221,0.45)'; g.textAlign='left'; g.fillText('SCALE 1:1',120,1180);
+  // vignette
+  const vg=g.createRadialGradient(W/2,H/2,500,W/2,H/2,1250); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  g.fillStyle='#2A3768'; [[30,190],[W-30,190],[30,H-30],[W-30,H-30]].forEach(([x,y],i)=>{const sx=i%2?-1:1,sy=i>1?-1:1; g.fillRect(x,y,sx*50,sy*8); g.fillRect(x,y,sx*8,sy*50);});
+}
+const _v=new THREE.Vector3();
+function scr(obj,dx=0,dy=0,dz=0){_v.set(dx,dy,dz); obj.localToWorld(_v); _v.project(cam); return [(_v.x+1)/2*W,(1-_v.y)/2*H];}
+
+// OBJECT-SPECIFIC: callouts C = [obj, dx, dy, dz, LABEL, rightSide(1)/left(0)] pointing at the key inner parts during the cutaway (3-4 labels)
+function callouts(t,st){
+  if(st.cut<0.6) return; const t0=TL.cutaway[0]+0.5;
+  const C=[[CUP,0.45,-0.3,0,'CUP SEAL',1],[POP,0.3,0,0,'CHECK VALVE',1],[NEEDLE,0,0.25,0,'GAUGE',0],[parts[2],1.95,3.0,0.24,'HOSE',1]];
+  const R=C.map(([o,dx,dy,dz,lab,right],i)=>{const [px,py]=scr(o,dx,dy,dz); return {i,px,py,lab,right,ly:py-70};});
+  [0,1].forEach(sd=>{let last=-999; R.filter(r=>r.right==sd).sort((a,b)=>a.py-b.py).forEach(r=>{r.ly=Math.min(1200,Math.max(r.ly,last+64,300)); last=r.ly;});});
+  R.forEach(({i,px,py,lab,right,ly})=>{ const a=cl((t-t0-i*0.3)/0.3)*st.cut; if(a<=0) return;
+    g.globalAlpha=a; g.font='24px PS2'; const tw=g.measureText(lab).width+28; const lx=right?W-60-tw:60;
+    const ex=right?lx:lx+tw; g.fillStyle='#FFD23F'; const n=Math.max(1,Math.floor(Math.hypot(px-ex,py-ly-24)/18));
+    for(let k=0;k<n;k++){const x=lerp(px,ex,k/n), y=lerp(py,ly+24,k/n); g.fillRect(x-3,y-3,8,6);} g.fillRect(px-9,py-9,18,18); g.fillStyle='#070b18'; g.fillRect(px-4,py-4,8,8);
+    g.fillStyle='#070b18'; g.fillRect(lx+6,ly+6,tw,48); g.fillStyle='#FF8A3D'; g.fillRect(lx,ly,tw,48);
+    g.fillStyle='#121A33'; g.textAlign='left'; g.textBaseline='middle'; g.fillText(lab,lx+14,ly+26); g.globalAlpha=1; });
+}
+// OBJECT-SPECIFIC: sound-word pops (PSSST! air out of the nozzle on a push, CLACK! valve shuts + WHOOSH! air in on a pull); keep the CLICK! on snaps
+function pops(t){
+  const C=TL.clicks;
+  const P=[[C[0]+0.25,'PSSST!',parts[2],1.4,6.4,0.2,'#3DE0FF'],[C[1]+0.1,'WHOOSH!',parts[4],-1.2,8.2,0,'#3DF58A'],
+           [C[2]+0.6,'PSSST!',parts[2],1.4,6.4,0.2,'#3DE0FF'],[C[3]+0.05,'CLACK!',parts[1],1.6,VY,0,'#FF8A3D'],[C[3]+0.8,'WHOOSH!',parts[4],-1.4,8.0,0,'#3DF58A']];
+  TL.snaps.forEach((sn,i)=>{const b=parts[i].userData.b; P.push([sn,'CLICK!',parts[i],RC[i][0]-b.x+RC[i][3]*0.5+0.9,RC[i][1]-b.y+RC[i][3]*0.6+0.4,RC[i][2]-b.z,'#FFFFFF']);});
+  P.forEach(([t0,w,o,dx,dy,dz,col])=>{const d=t-t0; if(d<0||d>0.75) return; const [x,y]=scr(o,dx,dy,dz);
+    const s=back(d/0.25)*(1-cl((d-0.55)/0.2)); if(s<=0.01) return; g.save(); g.translate(Math.min(W-190,Math.max(190,x)),Math.min(1240,Math.max(330,y))); g.rotate(-0.12); g.scale(s,s); txt(w,0,0,w==='CLICK!'?44:52,col); g.restore();});
+}
+let LIGHT=0;
+window.renderFrame=(t)=>{
+  const st=sceneAt(t); renderer.render(scene,cam);
+  bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  return out.toDataURL('image/jpeg',0.9);
+};
+await document.fonts.load('30px PS2');
+window.ready=true;
+</script></body></html>
