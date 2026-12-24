@@ -6,13 +6,19 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
+from .impuls import ZONE  # noqa: E402
 from .strategy import LOOKBACK  # noqa: E402
 
 BG, GRID, TXT = "#0e1117", "#1f2633", "#c9d1d9"
 UP, DOWN = "#26a69a", "#ef5350"
 GOLD = "#f0b90b"
+
+
+def _footer(sig):
+    return f"{(sig or {}).get('strategy', 'Geometrik + Alchemist')} strategiya  •  Moliyaviy maslahat emas"
 
 
 def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
@@ -28,19 +34,30 @@ def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
     x = range(len(d))
     extra = 14  # o'ng tomonda yozuvlar uchun joy
 
-    # Geometrik zonalar
-    ax.axhspan(floor + 0.214 * rng, center, color=UP, alpha=0.08)
-    ax.axhspan(center, floor + 0.786 * rng, color=DOWN, alpha=0.08)
-    for lvl, name, col in [(ceiling, "Ship", "#8b949e"), (floor, "Pol", "#8b949e"),
-                           (center, "Geometrik markaz", GOLD)]:
-        ax.axhline(lvl, color=col, lw=1, ls="--" if col != GOLD else "-", alpha=0.8)
-        lx = len(d) - 2 if sig else len(d) + extra - 0.5  # signal bo'lsa chapga suriladi
-        ax.text(lx, lvl, f"{name}  {lvl:.{dp}f}", color=col,
-                fontsize=8.5, va="bottom", ha="right",
+    impuls = bool(sig and "impulse" in sig)
+    if impuls:
+        # Impuls chizig'i va qaytish zonasi (cho'qqi yoki tub)
+        (t0, org), (t1, ext) = sig["impulse"]
+        x0, x1 = d.index.get_indexer(pd.to_datetime([t0, t1]))
+        edge = ext + ZONE * (org - ext)
+        ax.plot([x0, x1], [org, ext], color=GOLD, lw=2, ls=":")
+        ax.fill_between([x1, len(d) + extra], ext, edge, color=GOLD, alpha=0.13, lw=0)
+        ax.text((x0 + x1) / 2, (org + ext) / 2, f" Impuls {abs(org - ext):.0f}$", color=GOLD, fontsize=10,
                 bbox=dict(facecolor=BG, edgecolor="none", alpha=0.7, pad=1))
-    box = dict(facecolor=BG, edgecolor="none", alpha=0.85, pad=2)
-    ax.text(1, floor + 0.214 * rng, "BUY zona", color=UP, fontsize=9, va="bottom", bbox=box)
-    ax.text(1, floor + 0.786 * rng, "SELL zona", color=DOWN, fontsize=9, va="top", bbox=box)
+    else:
+        # Geometrik zonalar
+        ax.axhspan(floor + 0.214 * rng, center, color=UP, alpha=0.08)
+        ax.axhspan(center, floor + 0.786 * rng, color=DOWN, alpha=0.08)
+        for lvl, name, col in [(ceiling, "Ship", "#8b949e"), (floor, "Pol", "#8b949e"),
+                               (center, "Geometrik markaz", GOLD)]:
+            ax.axhline(lvl, color=col, lw=1, ls="--" if col != GOLD else "-", alpha=0.8)
+            lx = len(d) - 2 if sig else len(d) + extra - 0.5  # signal bo'lsa chapga suriladi
+            ax.text(lx, lvl, f"{name}  {lvl:.{dp}f}", color=col,
+                    fontsize=8.5, va="bottom", ha="right",
+                    bbox=dict(facecolor=BG, edgecolor="none", alpha=0.7, pad=1))
+        box = dict(facecolor=BG, edgecolor="none", alpha=0.85, pad=2)
+        ax.text(1, floor + 0.214 * rng, "BUY zona", color=UP, fontsize=9, va="bottom", bbox=box)
+        ax.text(1, floor + 0.786 * rng, "SELL zona", color=DOWN, fontsize=9, va="top", bbox=box)
 
     # Shamlar
     for i, (_, r) in enumerate(d.iterrows()):
@@ -49,8 +66,9 @@ def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
         lo, hi = sorted((r["open"], r["close"]))
         ax.add_patch(Rectangle((i - 0.35, lo), 0.7, max(hi - lo, rng * 0.002),
                                color=col, lw=0))
-    ax.plot(x, d["ema50"], color="#58a6ff", lw=1.2, label="EMA50")
-    ax.plot(x, d["ema200"], color="#d2a8ff", lw=1.2, label="EMA200")
+    if not impuls:
+        ax.plot(x, d["ema50"], color="#58a6ff", lw=1.2, label="EMA50")
+        ax.plot(x, d["ema200"], color="#d2a8ff", lw=1.2, label="EMA200")
 
     # Signal chiziqlari
     if sig:
@@ -90,10 +108,11 @@ def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
     ax.grid(color=GRID, lw=0.6)
     for s in ax.spines.values():
         s.set_color(GRID)
-    leg = ax.legend(loc="upper left", fontsize=8.5, facecolor=BG, edgecolor=GRID)
-    for t in leg.get_texts():
-        t.set_color(TXT)
-    fig.text(0.01, 0.01, "Geometrik + Alchemist strategiya  •  Moliyaviy maslahat emas",
+    if not impuls:
+        leg = ax.legend(loc="upper left", fontsize=8.5, facecolor=BG, edgecolor=GRID)
+        for t in leg.get_texts():
+            t.set_color(TXT)
+    fig.text(0.01, 0.01, _footer(sig),
              color="#6e7681", fontsize=8)
 
     buf = io.BytesIO()
@@ -104,8 +123,6 @@ def draw(df, title, dp, sig=None, bars=110, brand="СИГНАЛ") -> bytes:
 
 def draw_result(df, title, dp, sig, result, win, brand="СИГНАЛ") -> bytes:
     """Natija grafigi: signal vaqtidan hozirgacha narx yo'li, Entry/SL/TP va natija."""
-    import pandas as pd
-
     t0 = pd.Timestamp(sig["time"])
     after = df[df.index >= t0]
     d = df.iloc[max(0, len(df) - len(after) - 30):]
@@ -161,7 +178,7 @@ def draw_result(df, title, dp, sig, result, win, brand="СИГНАЛ") -> bytes:
     ax.grid(color=GRID, lw=0.6)
     for s in ax.spines.values():
         s.set_color(GRID)
-    fig.text(0.01, 0.01, "Geometrik + Alchemist strategiya  •  Moliyaviy maslahat emas",
+    fig.text(0.01, 0.01, _footer(sig),
              color="#6e7681", fontsize=8)
     buf = io.BytesIO()
     fig.savefig(buf, format="png", facecolor=BG, bbox_inches="tight")

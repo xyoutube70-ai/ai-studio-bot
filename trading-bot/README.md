@@ -11,6 +11,15 @@ Keyin signalni kuzatib, TP olinganini yoki SL urilganini o'sha xabarga javob qil
 - **Trend filtri**: EMA50 / EMA200, RSI 35–65.
 - **SL**: oxirgi 3 sham ekstremumi ± 1 ATR. **TP**: 1.618R, 2.618R, 4.236R (Fibonacci).
 
+## Ikkinchi strategiya: Impuls + Zona (faqat XAUUSD, M5)
+TradingView'dagi "Impuls + Zona | XAUUSD" indikatori bilan bir xil qoida (`bot/impuls.py`):
+- 30 shamda 4 ATR dan katta **impuls**, cho'qqi/tub yaqinida (**zona**) teskari sham, faqat **H1 EMA50 trendi** bo'yicha.
+- **SL**: cho'qqi/tub ortida 0.5 ATR. **TP**: impuls boshlangan joy. R:R kamida 1:1, bir vaqtda bitta signal.
+- Narx Hyperliquid'dan (jonli spot, brokerdan ~1$ farq), shuning uchun `XAUUSD_OFFSET` bunga ta'sir qilmaydi.
+- GitHub botni soatiga taxminan bir marta uyg'otadi. Narx kirishdan uzoqlashib ketgan bo'lsa, signal yuborilmaydi.
+- Sinov (2025-yanvar – 2026-dekabr, spred bilan): haftasiga ~11 signal, 33% TP, o'rtacha natija nolga yaqin.
+  O'zicha foyda keltirmaydi.
+
 ## 1-qadam: Telegram (faqat siz qila olasiz)
 1. Telegram'da @BotFather → `/newbot` → bot tokenini oling.
 2. Botni kanalingizga **admin** qilib qo'shing (xabar yuborish huquqi bilan).
