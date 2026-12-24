@@ -41,7 +41,7 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
 - DONE 2026-12-24 rT83cQiZcpo: Costco rotisserie chicken oven ($4.99 loss leader) (ep19)
 - DONE 2026-12-24 -BBu3EOVEeg: Printer ink cartridge ($34,000 a gallon) (ep20)
-- Conveyor pizza oven
+- Conveyor pizza oven (PENDING 2026-12-25: smartmoney/ep21-pizza-oven.mp4 rendered, upload hit 429 limit; next run uploads this file, title "Why One Pizza Oven Costs $20,000 (And the Shop Keeps 70¢) #shorts")
 - Building elevator
 - Gym treadmill
 - Food truck
