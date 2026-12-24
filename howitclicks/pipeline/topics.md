@@ -34,7 +34,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-23 PDMmBgJCKyY: Coin slot acceptor (IG https://www.instagram.com/reel/DhS2mBmqlZg/)
 - DONE 2026-12-24 uLRuG_9FlY8: Vending machine spiral (IG https://www.instagram.com/reel/DhUWOFXBhKg/)
 - DONE 2026-12-24 5Xsmqg9EWnE: Stopwatch button (IG https://www.instagram.com/reel/DhVbAh5hZ6Q/)
-- Hand air pump
+- DONE 2026-12-24 Q_4K0V-HX40: Hand air pump (IG https://www.instagram.com/reel/DhV2Q7ABgfx/)
 - Retractable dog leash
 - Mousetrap
 - Click-wheel kitchen timer
