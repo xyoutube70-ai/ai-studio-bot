@@ -37,3 +37,15 @@ RULE: before picking, compare the topic with the titles of the channel's last 50
 - DONE 2026-12-23 cjp2BenQyms: Cruise ship drinks package (ep17)
 - SKIPPED 2026-12-23 (shares title word 'fee'): Airline seat selection fee
 - DONE 2026-12-23 ueZRsDy2VE0: Pawn shop gold buying / XRF gold tester (ep18)
+
+NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
+- Costco rotisserie chicken oven ($4.99 loss leader)
+- Printer ink cartridge
+- Conveyor pizza oven
+- Building elevator
+- Gym treadmill
+- Food truck
+- Escape room
+- Eyeglasses lenses markup
+- Paint tinting counter
+- Nail salon UV lamp
