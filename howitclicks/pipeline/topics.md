@@ -36,7 +36,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-24 5Xsmqg9EWnE: Stopwatch button (IG https://www.instagram.com/reel/DhVbAh5hZ6Q/)
 - DONE 2026-12-24 Q_4K0V-HX40: Hand air pump (IG https://www.instagram.com/reel/DhV2Q7ABgfx/)
 - DONE 2026-12-25 _hiWWyDrFco: Retractable dog leash (IG https://www.instagram.com/reel/DhW7G8noeys/, Reel posted 2026-12-25)
-- Mousetrap
+- DONE 2026-12-25 GDvY3J0zmoU: Mousetrap (IG https://www.instagram.com/reel/DhX_gHopBP1/)
 - Click-wheel kitchen timer
 - Ballpoint "four-color" pen
 - Push-button lock (bathroom door)
