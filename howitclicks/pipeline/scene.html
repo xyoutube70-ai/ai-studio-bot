@@ -132,7 +132,7 @@ function sceneAt(t){
   parts.forEach((p,i)=>p.traverse(o=>{if(o.material&&o.material.emissive){o.material.emissive.setHex(0xffffff);o.material.emissiveIntensity=(i===activePart)?0.18+0.12*Math.sin(t*12):0;}}));
   // camera
   const last=TL.snaps[5]; const exCam = t<last-0.7? ex : ex*(1-ease((t-(last-0.7))/1.0));
-  pen.rotation.y=t*0.55*(1-exCam);
+  pen.rotation.y=t*SPIN*(1-exCam);
   const D=lerp(23,36,exCam)*((t>=c0&&t<c1)?0.92:1);
   const focusY=lerp(0.45,0.3,exCam), shift=0.045*D;
   cam.position.set(0,focusY-shift+D*0.12,D); cam.lookAt(0,focusY-shift,0);
@@ -141,8 +141,10 @@ function sceneAt(t){
 
 // ---- 2D layer
 const BG='#121A33';
+const SPIN=2*Math.PI*Math.max(1,Math.round(TL.T*0.55/(2*Math.PI)))/TL.T; // whole turns, so the end loops into the start
 function words(t){
-  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;
+  if(t<TL.hook[1]) return null;
+  const L=TL.lines.slice(1).find(l=>t>=l.s-0.05&&t<l.e+0.3); if(!L) return null;   // line 0 is on the hook card
   const ws=L.text.split(' '); const n=Math.ceil(ws.length/3); const chunks=[];
   for(let i=0;i<n;i++) chunks.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
   const f=cl((t-L.s)/(L.e-L.s),0,0.999); const ci=Math.floor(f*chunks.length);
@@ -162,7 +164,7 @@ function caption(ws){
   ws.forEach((w,i)=>{ if(cw+widths[i]>940&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;});
   lines.push(cur);
   lines.forEach((ln,li)=>{
-    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1470+li*84;
+    const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1440+li*80;
     ln.forEach(i=>{ const w=ws[i].toUpperCase(); txt(w,x,y,size,KEY.test(ws[i].replace(/[^a-z.]/gi,''))?'#FFD23F':'#FFFFFF','left'); x+=widths[i]+sp;});
   });
 }
@@ -177,25 +179,34 @@ function hud(t,st){
   // progress blocks
   const nb=24, f=t/TL.T; for(let i=0;i<nb;i++){g.fillStyle=i<f*nb?'#FF8A3D':'#24305a'; g.fillRect(48+i*41.5,140,34,12);}
   // episode tag
-  txt(TL.episode||'',W/2,225,24,'#AAB5DD');
+  if(t>=TL.hook[1]&&t<TL.endcard) txt(TL.episode||'',W/2,225,24,'#AAB5DD');
   // part label
   if(st.activePart>=0){ const nm=parts[st.activePart].userData.name; const lab=`${String(st.activePart+1).padStart(2,'0')} ${nm}`;
-    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1290,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1360,w,8);
-    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1327);}
+    g.font='34px PS2'; const w=g.measureText(lab).width+60; g.fillStyle='#FF8A3D'; g.fillRect(W/2-w/2,1262,w,70); g.fillStyle='#070b18'; g.fillRect(W/2-w/2,1332,w,8);
+    g.fillStyle='#121A33'; g.textAlign='center'; g.fillText(lab,W/2,1299);}
   // cutaway tag
   // OBJECT-SPECIFIC state tag shown during the cutaway (e.g. GAS: ON/OFF, TIP: OUT/IN)
-  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ txt(st.flame>0.5?'GAS: ON':'GAS: OFF',W/2,1395,34,st.flame>0.5?'#3DF58A':'#FF6B6B'); }
+  const [c0,c1]=TL.cutaway; if(t>c0+0.3&&t<c1-0.3){ txt(st.flame>0.5?'GAS: ON':'GAS: OFF',W/2,1345,34,st.flame>0.5?'#3DF58A':'#FF6B6B'); }
   txt('@HowItClicksPixel',48,1860,22,'#7F8BB8','left');
 }
+// Hook card: the WHOLE question is readable from frame 0; words light up as they are spoken
+function hookCard(t){
+  const [h0,h1]=TL.hook; if(t>=h1) return; const a=cl((h1-t)/0.12);   // gone before the next caption starts
+  const L=TL.lines[0], ws=L.text.toUpperCase().split(' '); const size=ws.length>8?54:62; g.font=`${size}px PS2`;
+  const sp=g.measureText(' ').width, wd=ws.map(w=>g.measureText(w).width); const rows=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+wd[i]>930&&cur.length){rows.push(cur);cur=[];cw=0;} cur.push(i); cw+=wd[i]+sp; }); rows.push(cur);
+  const lh=size*1.42, hh=rows.length*lh+44, y0=1520-hh+22;   // bottom third: the moving mechanism stays visible above it g.save(); g.globalAlpha=a;
+  g.fillStyle='rgba(7,11,24,0.78)'; g.fillRect(36,y0-22,W-72,hh); g.fillStyle='#FF8A3D'; g.fillRect(36,y0-22,12,hh);
+  const said=cl((t-L.s)/(L.e-L.s))*ws.length;
+  rows.forEach((r,ri)=>{ const rw=r.reduce((q,i)=>q+wd[i],0)+sp*(r.length-1); let x=W/2-rw/2+6; const y=y0+lh*0.5+ri*lh;
+    r.forEach(i=>{ txt(ws[i],x,y,size,(i<said||KEY.test(ws[i].replace(/[^A-Z.]/g,'')))?'#FFD23F':'#FFFFFF','left'); x+=wd[i]+sp; }); });
+  g.restore();
+}
+// End banner: small, never covers the object (the last frame must look like the first one, so the video loops)
 function endcard(t){
-  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
-  g.fillStyle=`rgba(18,26,51,${0.75*a})`; g.fillRect(0,250,W,1000);
-  txt('WHAT SHOULD',W/2,560,58,'#FFFFFF'); txt('WE OPEN NEXT?',W/2,660,58,'#FF8A3D');
-  const pulse=1+0.04*Math.sin(t*8);
-  g.save(); g.translate(W/2,860); g.scale(pulse,pulse);
-  g.fillStyle='#FFD23F'; g.fillRect(-330,-60,660,120); g.fillStyle='#070b18'; g.fillRect(-330,60,660,10);
-  g.font='34px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('FOLLOW FOR MORE',-20,2);
-  g.beginPath(); g.moveTo(270,-20); g.lineTo(300,2); g.lineTo(270,24); g.fill(); g.restore();
+  const a=back(cl((t-TL.endcard)/0.3)); if(t<TL.endcard) return;
+  g.save(); g.translate(W/2,330); g.scale(a,a); g.fillStyle='#070b18'; g.fillRect(-440,-78,880,164); g.fillStyle='#FFD23F'; g.fillRect(-440,-86,880,160);
+  g.font='40px PS2'; g.fillStyle='#121A33'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('WHAT NEXT?',0,-36); g.font='28px PS2'; g.fillText('TELL US IN THE COMMENTS',0,30); g.restore();
 }
 function bg(){
   const gr=g.createLinearGradient(0,0,0,H); gr.addColorStop(0,'#1A2550'); gr.addColorStop(0.55,'#121A33'); gr.addColorStop(1,'#0A0F22'); g.fillStyle=gr; g.fillRect(0,0,W,H);
@@ -234,7 +245,7 @@ function pops(t){
 window.renderFrame=(t)=>{
   const st=sceneAt(t); renderer.render(scene,cam);
   bg(); g.imageSmoothingEnabled=false; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
-  callouts(t,st); pops(t); hud(t,st); caption(words(t)); endcard(t);
+  callouts(t,st); pops(t); hud(t,st); caption(words(t)); hookCard(t); endcard(t);
   return out.toDataURL('image/jpeg',0.9);
 };
 await document.fonts.load('30px PS2');

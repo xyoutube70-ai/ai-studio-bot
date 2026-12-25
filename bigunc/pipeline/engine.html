@@ -125,16 +125,17 @@ function caption(t){
         X.textAlign='left';X.textBaseline='middle';X.lineJoin='round';X.lineWidth=18;X.strokeStyle=OUT;X.strokeText(w,x,y);X.fillStyle=isK?'#FFD23F':'#FFFFFF';X.fillText(w,x,y);x+=ww+sp}});
     X.restore()}
 }
-function titleCard(t){if(t>3.6)return;const a=t<3.2?1:1-P(t,3.2,3.6);const p=E(P(t,0,.35));X.save();X.globalAlpha=a;X.translate(540,0);
+function titleCard(t){if(t>1.9)return;const a=t<1.6?1:1-P(t,1.6,1.9);const p=E(P(t+.2,0,.35)); // short: the action must be visible under it from frame 0
+ X.save();X.globalAlpha=a;X.translate(540,0);
   X.save();X.translate(0,lerp(-120,170,p));
   X.fillStyle=OUT;rr(-250,-46,500,92,46);X.fill();X.fillStyle='#E23B3B';rr(-242,-40,484,80,40);X.fill();
   txt('GRANDPA MICHAEL',0,4,52,'#FFFFFF',OUT,0,'P9');X.restore();
-  const rows=wrap(TL.title.split(' '),108,950);const s2=lerp(.4,1,E(P(t,.15,.5)))+Math.sin(P(t,.15,.5)*3.14)*.12;
+  const rows=wrap(TL.title.split(' '),108,950);const s2=lerp(.7,1,E(P(t+.2,.15,.5)))+Math.sin(P(t+.2,.15,.5)*3.14)*.12;
   X.save();X.translate(0,330);X.scale(s2,s2);rows.forEach((r,i)=>txt(r.join(' '),0,(i-(rows.length-1)/2)*118,108,'#FFD23F',OUT,22,'P9'));X.restore();X.restore()}
 function rr(x,y,w,h,r){X.beginPath();X.moveTo(x+r,y);X.arcTo(x+w,y,x+w,y+h,r);X.arcTo(x+w,y+h,x,y+h,r);X.arcTo(x,y+h,x,y,r);X.arcTo(x,y,x+w,y,r);X.closePath()}
 function pops(t,list){for(const pp of list){const d=t-pp.t;if(d<0||d>.75)continue;const s=d<.12?lerp(.3,1.25,d/.12):lerp(1.25,1,P(d,.12,.25));const a=d>.6?1-P(d,.6,.75):1;
   X.save();X.globalAlpha=a;X.translate(pp.x||540,pp.y||960);X.rotate(pp.r!=null?pp.r:-.12);X.scale(s,s);txt(pp.w,8,10,150,'#E23B3B','#E23B3B',26,'P9');txt(pp.w,0,0,150,'#FFD23F',OUT,26,'P9');X.restore()}}
-function follow(t){const s=TL.total-2.6;if(t<s)return;const p=E(P(t,s,s+.35)),pul=1+Math.sin((t-s)*8)*.04;X.save();X.translate(540,1480);X.scale(p*pul,p*pul);
+function follow(t){const s=TL.total-1.1;if(t<s)return;const p=E(P(t,s,s+.35)),pul=1+Math.sin((t-s)*8)*.04;X.save();X.translate(540,1420);X.scale(p*pul*.8,p*pul*.8);
   X.fillStyle=OUT;rr(-330,-70,660,140,70);X.fill();X.fillStyle='#E23B3B';rr(-322,-64,644,128,64);X.fill();txt('FOLLOW FOR MORE ▶',0,4,62,'#FFFFFF',OUT,0,'P9');X.restore()}
 // ===== frame =====
 let S=null;

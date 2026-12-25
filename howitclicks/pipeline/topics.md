@@ -37,8 +37,30 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-24 Q_4K0V-HX40: Hand air pump (IG https://www.instagram.com/reel/DhV2Q7ABgfx/)
 - DONE 2026-12-25 _hiWWyDrFco: Retractable dog leash (IG https://www.instagram.com/reel/DhW7G8noeys/, Reel posted 2026-12-25)
 - DONE 2026-12-25 GDvY3J0zmoU: Mousetrap (IG https://www.instagram.com/reel/DhX_gHopBP1/)
+
+NEXT TOPICS (reordered 2026-12-25: things everyone touches and wonders about come first; viewer requests always go on top)
+- Zip tie: why it only goes one way
+- Seat belt: why it locks when you yank it
+- Puzzle cube: why it does not fall apart
+- Child-proof bottle cap: why you must push and turn
+- Elevator safety brake: why an elevator does not fall when the cable goes
+- Lipstick tube: how it rises when you twist it
 - Click-wheel kitchen timer
+- Ball bearing inside a fidget spinner: why it spins so long
 - Ballpoint "four-color" pen
+- Soap dispenser pump
 - Push-button lock (bathroom door)
+- Fire extinguisher
+- Salad spinner
 - Garden hose nozzle
+- Piano key and hammer
+- Water gun
 - Cuckoo clock bird
+- Door closer (why the door never slams)
+- Crank pencil sharpener
+- Yo-yo: why it "sleeps"
+- Bubble gun
+- Ice cream scoop
+- Turnstile
+- Cassette tape
+- Jack-in-the-box

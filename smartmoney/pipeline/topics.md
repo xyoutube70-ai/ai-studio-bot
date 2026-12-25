@@ -43,9 +43,24 @@ NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
 - DONE 2026-12-24 -BBu3EOVEeg: Printer ink cartridge ($34,000 a gallon) (ep20)
 - DONE 2026-12-25 LEj6v7wP2U0: Conveyor pizza oven (ep21)
 - DONE 2026-12-25 ayOiOWbEKmc: Building elevator (ep22)
-- Gym treadmill
-- Food truck
-- Escape room
+- MRI machine (why one costs as much as a mansion)
+- Fire hydrant
+- Gift cards (the money nobody spends)
+- Roller coaster
 - Eyeglasses lenses markup
+- Portable toilet rental
+- Garbage truck arm
+- Billboard
+- Mattress store markup
+- Airplane black box
+- Food truck
+- Ferris wheel
+- Crosswalk button
+- Bottled water
+- Gym treadmill
+- Barber chair
+- Stadium jumbotron
+- School bus
+- Escape room
 - Paint tinting counter
 - Nail salon UV lamp

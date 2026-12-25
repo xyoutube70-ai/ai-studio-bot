@@ -77,12 +77,13 @@ const back=x=>{x=cl(x);const c1=1.9,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.
 const lerp=(a,b,t)=>a+(b-a)*t;
 const win=(t,a,b,f=0.35)=>cl((t-a)/f)*cl((b-t)/f);
 
+const SPIN=2*Math.PI*Math.max(1,Math.round(TL.T*0.45/(2*Math.PI)))/TL.T; // whole swings, so the end loops into the start
 function sceneAt(t){
-  const intro=ease(t/0.9);
+  const intro=ease((t+0.6)/0.9);   // full size from the first frame
   const money=eio((t-B.money)/0.9)*(1-eio((t-(TL.endcard-0.6))/0.8));
   const [c0,c1]=B.cutaway; const cut=win(t,c0,c1,0.4);
   // object pose: big & centred, then small and up-left during the money part
-  obj.rotation.y=lerp(-0.35,0.35,0.5+0.5*Math.sin(t*0.45))*(1-cut*0.8)+(1-intro)*1.2;
+  obj.rotation.y=lerp(-0.35,0.35,0.5+0.5*Math.sin(t*SPIN))*(1-cut*0.8)+(1-intro)*1.2;
   obj.scale.setScalar(lerp(0.6,1,intro));
   obj.position.set(lerp(-0.75,-1.7,money), lerp(0.1,2.7,money), 0);
   const s=lerp(1,0.52,money); obj.scale.multiplyScalar(s);
@@ -132,12 +133,12 @@ function hud(t){
   g.fillStyle='rgba(255,255,255,0.12)'; rr(56,140,W-112,8,4); g.fill(); g.fillStyle=GOLD; rr(56,140,(W-112)*cl(t/TL.T),8,4); g.fill();
 }
 function priceTag(t,st){
-  const a=ease((t-(B.price-0.3))/0.4); if(a<=0) return;
-  const k=ease((t-B.price)/1.0); const v=Math.round(PRICE*k/10)*10; const s='$'+v.toLocaleString('en-US');
+  const a=ease((t-(B.price-0.3))/0.4)*(1-cl((t-TL.endcard)/0.3)); if(a<=0) return;
+  const k=0.6+0.4*ease((t-B.price)/0.8); const v=Math.round(PRICE*k/10)*10; const s='$'+v.toLocaleString('en-US');
   // big & centred during hook, then docks to the top-right
-  const dock=eio((t-(B.price+2.2))/0.8);
-  const x=lerp(W/2,W-250,dock), y=lerp(330,300,dock), sc=lerp(1,0.62,dock)*back((t-(B.price-0.3))/0.5);
-  g.save(); g.translate(x,y); g.scale(sc,sc); g.rotate(lerp(-0.05,0.04,dock));
+  const dock=eio((t-(TL.hook[1]-0.2))/0.6);
+  const x=lerp(W/2,W-250,dock), y=lerp(330,300,dock), sc=lerp(1,0.62,dock)*Math.max(0.9,back((t-(B.price-0.3))/0.5));
+  g.save(); g.globalAlpha=a; g.translate(x,y); g.scale(sc,sc); g.rotate(lerp(-0.05,0.04,dock));
   const w=520,h=170; g.shadowColor='rgba(255,210,63,0.55)'; g.shadowBlur=60;
   g.fillStyle=GOLD; g.beginPath(); g.moveTo(-w/2+60,-h/2); g.lineTo(w/2-16,-h/2); g.arcTo(w/2,-h/2,w/2,h/2,16); g.lineTo(w/2,h/2-16); g.arcTo(w/2,h/2,-w/2,h/2,16); g.lineTo(-w/2+60,h/2); g.lineTo(-w/2,0); g.closePath(); g.fill(); g.shadowBlur=0;
   g.fillStyle='#0A1F2B'; g.beginPath(); g.arc(-w/2+50,0,14,0,7); g.fill();
@@ -166,7 +167,7 @@ const BARS=[['GOLD MELT VALUE',1000,1000,'$1,000'],['PAWN OFFER TO YOU',400,500,
 const BAR_TITLE='ON $1,000 OF GOLD';
 function bars(t){
   const a=win(t,B.bars[0]-0.5,B.chip-0.1,0.4); if(a<=0) return;
-  const x0=70,y0=900,w=940; g.globalAlpha=a;
+  const x0=70,y0=855,w=940; g.globalAlpha=a;
   g.fillStyle='rgba(6,22,20,0.82)'; rr(x0-20,y0-30,w+40,560,36); g.fill(); g.strokeStyle='rgba(255,210,63,0.35)'; g.lineWidth=2; rr(x0-20,y0-30,w+40,560,36); g.stroke();
   txt(BAR_TITLE,x0+10,y0+30,40,GOLD,'left',false);
   const mx=Math.max(...BARS.map(b=>b[2]));
@@ -192,7 +193,7 @@ function node(x,y,w,h,title,val,a,hl){ g.globalAlpha=a; g.fillStyle='rgba(6,22,2
   txt(title,x,y-28,32,WHITE,'center',false); txt(val,x,y+26,50,GOLD,'center',false); g.globalAlpha=1;}
 function flow(t){
   const [f0,f1]=B.flow; const a=win(t,f0+0.6,f1,0.4); if(a<=0) return;
-  const P0=[540,1000],PA=[290,1300],PB=[790,1300];
+  const P0=[540,950],PA=[290,1235],PB=[790,1235];
   const ka=ease((t-B.split[0])/0.5), kb=ease((t-B.split[1])/0.5);
   // arrows
   [[PA,ka],[PB,kb]].forEach(([P,k])=>{ if(k<=0) return; g.globalAlpha=a; g.strokeStyle=GOLD; g.lineWidth=8; g.setLineDash([18,14]); g.lineDashOffset=-t*60;
@@ -203,8 +204,8 @@ function flow(t){
   // coins travelling down the arrows
   [[PA,B.split[0]],[PB,B.split[1]]].forEach(([P,s0])=>{for(let i=0;i<4;i++){const d=((t-s0-0.4-i*0.22)%1.4); if(t-s0-0.4-i*0.22<0||t-s0>3.2) continue; const u=ease(d/0.9); if(d>0.9) continue;
     coinIcon(lerp(P0[0],P[0],u),lerp(P0[1]+60,P[1]-70,u)-Math.sin(u*Math.PI)*40,22,a*(1-cl((d-0.75)/0.15)));}});
-  const bb=ease((t-B.split[1]-0.9)/0.4); if(bb>0){ g.save(); g.globalAlpha=a*bb; g.translate(PB[0],PB[1]+125); g.scale(back(bb),back(bb)); g.fillStyle='#3DF58A'; rr(-210,-30,420,60,30); g.fill(); g.font=font(30); g.fillStyle='#06120F'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(FLOW.bBadge,0,3); g.restore();}
-  const ac=ease((t-B.split[1]-1.5)/0.4); if(ac>0){ g.globalAlpha=a*ac; txt('REFINER KEEPS 2–5%',W/2,1515-80,40,'#9FE8C9','center'); g.globalAlpha=1; }
+  const bb=ease((t-B.split[1]-0.35)/0.3); if(bb>0){ g.save(); g.globalAlpha=a*bb; g.translate(PB[0],PB[1]+125); g.scale(back(bb),back(bb)); g.fillStyle='#3DF58A'; rr(-210,-30,420,60,30); g.fill(); g.font=font(30); g.fillStyle='#06120F'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(FLOW.bBadge,0,3); g.restore();}
+  const ac=ease((t-B.split[1]-0.6)/0.3); if(ac>0){ g.globalAlpha=a*ac; txt('REFINER KEEPS 2–5%',PA[0],PA[1]+122,30,'#9FE8C9','center'); g.globalAlpha=1; }
 }
 // OBJECT-SPECIFIC: surprising fact card
 const FACT={kicker:'SURPRISE',title:'25% – 80%',lines:['Pawn offers swing this','much for the same gold']};
@@ -219,7 +220,8 @@ function fact(t){
 // captions: 2-4 word chunks, one key word gold
 const KEY=/^(sixteen|gold|tester|ring|x|beam|fifteen|purity|karat|percent|thousand|forty|refiner|ninety|half|gap|rent|eighty|twenty|next|comment)/i;
 function words(t){
-  const L=TL.lines.find(l=>t>=l.s-0.05&&t<l.e+0.2); if(!L) return null;
+  if(t<TL.hook[1]) return null;   // the hook card shows the full question
+  const L=TL.lines.slice(1).find(l=>t>=l.s-0.05&&t<l.e+0.2); if(!L) return null;
   const ws=L.text.split(' '); const n=Math.ceil(ws.length/3.2); const ch=[];
   for(let i=0;i<n;i++) ch.push(ws.slice(Math.round(i*ws.length/n),Math.round((i+1)*ws.length/n)));
   // time chunks by character count so they follow the voice
@@ -228,29 +230,38 @@ function words(t){
   return {ws:ch[ci],start:L.s,ci};
 }
 function caption(t){
-  const r=words(t); if(!r) return; const ws=r.ws; const size=72; g.font=font(size);
+  const r=words(t); if(!r) return; const ws=r.ws; const size=68; g.font=font(size);
   const sp=g.measureText(' ').width; const up=ws.map(w=>w.toUpperCase()); const widths=up.map(w=>g.measureText(w).width);
   const lines=[]; let cur=[],cw=0; ws.forEach((w,i)=>{ if(cw+widths[i]>900&&cur.length){lines.push(cur);cur=[];cw=0;} cur.push(i); cw+=widths[i]+sp;}); lines.push(cur);
   let keyDone=false;
-  lines.forEach((ln,li)=>{ const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1600+li*92;
+  lines.forEach((ln,li)=>{ const lw=ln.reduce((a,i)=>a+widths[i],0)+sp*(ln.length-1); let x=W/2-lw/2; const y=1475+(li-(lines.length-1)/2)*80;
     ln.forEach(i=>{ const isKey=!keyDone&&KEY.test(ws[i].replace(/[^a-z]/gi,'')); if(isKey) keyDone=true;
       g.save(); g.translate(x+widths[i]/2,y); txt(up[i],0,0,size,isKey?GOLD:WHITE); g.restore(); x+=widths[i]+sp;});});
 }
+// Hook card: the WHOLE question is readable from frame 0; words turn gold as they are spoken
+function hookCard(t){
+  const [h0,h1]=TL.hook; if(t>=h1) return; const a=cl((h1-t)/0.12);   // gone before the next caption starts
+  const L=TL.lines[0], ws=L.text.toUpperCase().split(' '), size=74; g.font=font(size);
+  const sp=g.measureText(' ').width, wd=ws.map(w=>g.measureText(w).width); const rows=[]; let cur=[],cw=0;
+  ws.forEach((w,i)=>{ if(cw+wd[i]>880&&cur.length){rows.push(cur);cur=[];cw=0;} cur.push(i); cw+=wd[i]+sp; }); rows.push(cur);
+  const lh=90, hh=rows.length*lh+48, y0=1520-hh; g.save(); g.globalAlpha=a;
+  g.fillStyle='rgba(5,16,20,0.84)'; rr(50,y0,W-100,hh,36); g.fill(); g.strokeStyle='rgba(255,210,63,0.55)'; g.lineWidth=4; rr(50,y0,W-100,hh,36); g.stroke();
+  let said=cl((t-L.s)/(L.e-L.s))*ws.join(' ').length, acc=0; const start=ws.map(w=>{const q=acc; acc+=w.length+1; return q;});
+  rows.forEach((r,ri)=>{ const rw=r.reduce((q,i)=>q+wd[i],0)+sp*(r.length-1); let x=W/2-rw/2; const y=y0+24+lh*0.5+ri*lh;
+    r.forEach(i=>{ txt(ws[i],x,y,size,start[i]<said?GOLD:WHITE,'left',false); x+=wd[i]+sp; }); });
+  g.restore();
+}
+// End banner: small, never covers the object (the last frame must look like the first one, so the video loops)
 function endcard(t){
-  const a=cl((t-TL.endcard)/0.4); if(a<=0) return;
-  g.fillStyle=`rgba(5,16,20,${0.82*a})`; g.fillRect(0,0,W,H);
-  g.globalAlpha=a; coinIcon(W/2,560,80);
-  txt('WHAT SHOULD WE',W/2,760,72,WHITE); txt('BREAK DOWN NEXT?',W/2,850,72,GOLD);
-  const pulse=1+0.04*Math.sin(t*7); g.save(); g.translate(W/2,1060); g.scale(pulse,pulse);
-  g.shadowColor='rgba(255,210,63,0.6)'; g.shadowBlur=40; g.fillStyle=GOLD; rr(-340,-70,680,140,70); g.fill(); g.shadowBlur=0;
-  g.font=font(54)+', "Noto Color Emoji"'; g.font='54px SMM, "Noto Color Emoji"'; g.fillStyle='#0A1F2B'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Follow for more 💰',0,4); g.restore();
-  txt('Smart Money Minute',W/2,1240,40,'#9FE8C9'); g.globalAlpha=1;
+  if(t<TL.endcard) return; const k=back((t-TL.endcard)/0.35);
+  g.save(); g.translate(W/2,320); g.scale(k,k); g.shadowColor='rgba(255,210,63,0.5)'; g.shadowBlur=36; g.fillStyle=GOLD; rr(-400,-85,800,170,60); g.fill(); g.shadowBlur=0;
+  g.font=font(60); g.fillStyle='#0A1F2B'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('WHAT NEXT?',0,-30); g.font=font(38); g.fillText('Tell us in the comments',0,36); g.restore();
 }
 let st0={money:0};
 window.renderFrame=(t)=>{
   const st=sceneAt(t); st0=st; renderer.render(scene,cam);
   bg(t); g.imageSmoothingEnabled=true; g.drawImage(renderer.domElement,0,0,RW,RH,0,0,W,H);
-  modelOverlays(t,st); priceTag(t,st); bars(t); chip(t); flow(t); fact(t); hud(t); endcard(t); caption(t);
+  modelOverlays(t,st); priceTag(t,st); bars(t); chip(t); flow(t); fact(t); hud(t); endcard(t); hookCard(t); caption(t);
   g.globalAlpha=0.5; txt('Prices approx. US · varies',W-40,1880,22,'#9FE8C9','right',false); g.globalAlpha=1;
   return out.toDataURL('image/jpeg',0.92);
 };

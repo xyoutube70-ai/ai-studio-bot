@@ -7,7 +7,7 @@ ep = sys.argv[1]
 spec = json.load(open(os.path.join(ep, "lines.json")))
 os.makedirs(os.path.join(ep, "vo"), exist_ok=True)
 k = Kokoro("kokoro-v1.0.onnx", "voices-v1.0.bin")
-t = 0.35
+t = 0.1   # fast format since 2026-12-26: the first line starts at once
 lines = []
 for i, ln in enumerate(spec["lines"]):
     samples, sr = k.create(ln["text"], voice="am_santa", speed=1.0, lang="en-us")
@@ -20,7 +20,8 @@ for i, ln in enumerate(spec["lines"]):
     sf.write(path, samples, sr)
     d = len(samples) / sr
     lines.append({"s": round(t, 3), "e": round(t + d, 3), "text": ln["text"], "key": ln.get("key", ""), "wav": path})
-    t += d + ln.get("pause", 0.3)
-total = t + 2.8
+    t += d + ln.get("pause", 0.15)
+total = t + 0.9
+if total > 29: print('TOO LONG: cut words or pauses until the total is 28 s or less')
 json.dump({"lines": lines, "total": round(total, 3), "sr": sr, "title": spec["card"]}, open(os.path.join(ep, "timeline.json"), "w"), indent=1)
 print(ep, "total", round(total, 2))
