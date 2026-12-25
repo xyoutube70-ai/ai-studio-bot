@@ -35,7 +35,7 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-24 uLRuG_9FlY8: Vending machine spiral (IG https://www.instagram.com/reel/DhUWOFXBhKg/)
 - DONE 2026-12-24 5Xsmqg9EWnE: Stopwatch button (IG https://www.instagram.com/reel/DhVbAh5hZ6Q/)
 - DONE 2026-12-24 Q_4K0V-HX40: Hand air pump (IG https://www.instagram.com/reel/DhV2Q7ABgfx/)
-- IG-only 2026-12-25 https://www.instagram.com/reel/DhW7G8noeys/: Retractable dog leash (MP4 howitclicks/ep35-retractable-leash.mp4; YouTube upload 429 limit, upload next run)
+- DONE 2026-12-25 _hiWWyDrFco: Retractable dog leash (IG https://www.instagram.com/reel/DhW7G8noeys/, Reel posted 2026-12-25)
 - Mousetrap
 - Click-wheel kitchen timer
 - Ballpoint "four-color" pen
