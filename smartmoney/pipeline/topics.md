@@ -43,8 +43,8 @@ NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
 - DONE 2026-12-24 -BBu3EOVEeg: Printer ink cartridge ($34,000 a gallon) (ep20)
 - DONE 2026-12-25 LEj6v7wP2U0: Conveyor pizza oven (ep21)
 - DONE 2026-12-25 ayOiOWbEKmc: Building elevator (ep22)
-- MRI machine (why one costs as much as a mansion)
-- Fire hydrant
+- SKIPPED 2026-12-26 (shares title word 'machine'): MRI machine (why one costs as much as a mansion)
+- PENDING 2026-12-26 (rendered as smartmoney/ep23-fire-hydrant.mp4, upload hit YouTube 429 limit; next run: upload this file, do not re-render): Fire hydrant
 - Gift cards (the money nobody spends)
 - Roller coaster
 - Eyeglasses lenses markup
