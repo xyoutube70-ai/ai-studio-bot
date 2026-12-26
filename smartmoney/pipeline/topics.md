@@ -45,7 +45,7 @@ NEW TOPICS (added 2026-12-24, all passed the ban list + title check):
 - DONE 2026-12-25 ayOiOWbEKmc: Building elevator (ep22)
 - SKIPPED 2026-12-26 (shares title word 'machine'): MRI machine (why one costs as much as a mansion)
 - DONE 2026-12-26 7R7cSXaz2Jg: Fire hydrant (ep23)
-- Gift cards (the money nobody spends)
+- SKIPPED 2026-12-26 (shares title word "card"): Gift cards (the money nobody spends)
 - Roller coaster
 - Eyeglasses lenses markup
 - Portable toilet rental
