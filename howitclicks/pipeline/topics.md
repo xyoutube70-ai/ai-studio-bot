@@ -39,9 +39,9 @@ Mark a topic DONE (with date + YouTube id) after uploading. Pick the first topic
 - DONE 2026-12-25 GDvY3J0zmoU: Mousetrap (IG https://www.instagram.com/reel/DhX_gHopBP1/)
 - DONE 2026-12-25 eAFZ_abN21g: Zip tie (IG https://www.instagram.com/reel/DhYa-08NKcM/)
 - DONE 2026-12-26 cjxJxgYOUe8: Seat belt: why it locks when you yank it (IG https://www.instagram.com/reel/DhZfg2YzjDK/, Reel posted 2026-12-26)
+- DONE 2026-12-26 Hk760GDPfX8: Puzzle cube: why it does not fall apart (IG https://www.instagram.com/reel/DhakDIHh0KC/)
 
 NEXT TOPICS (reordered 2026-12-25: things everyone touches and wonders about come first; viewer requests always go on top)
-- Puzzle cube: why it does not fall apart
 - Child-proof bottle cap: why you must push and turn
 - Elevator safety brake: why an elevator does not fall when the cable goes
 - Lipstick tube: how it rises when you twist it
